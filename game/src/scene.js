@@ -113,8 +113,8 @@ function housePlots() {
   return plots;
 }
 
-const WALL_PALETTE = [0xb07a4a, 0xc08a54, 0x9c6b42, 0xcfa06a, 0x8f7460, 0xb96f4c];
-const ROOF_PALETTE = [0xd06336, 0xc2512a, 0xdd7a44, 0x9c5f38, 0x3d857c, 0xa84a34];
+const WALL_PALETTE = [0xb07a4a, 0xc08a54, 0x9c6b42, 0xcfa06a, 0x8f7460, 0xb96f4c, 0x4e8d84, 0x7a9a5a, 0xb55a6e, 0x5a7ab0, 0xd9b878, 0x8a5aa0];
+const ROOF_PALETTE = [0xd06336, 0xc2512a, 0xdd7a44, 0x9c5f38, 0x3d857c, 0xa84a34, 0x2e6e8e, 0x7a4a8c, 0xc23a5e, 0x4a7a3a, 0xe09a2e, 0x365a7a];
 
 function buildStiltHouses(plots, lanternSink) {
   const group = new THREE.Group();
@@ -179,7 +179,7 @@ function buildStiltHouses(plots, lanternSink) {
 function buildMarketDressing(lanternSink) {
   const group = new THREE.Group();
   group.name = 'market-stalls-and-crates';
-  const crateColors = [0xc96f2e, 0x2e8b74, 0xd9a441, 0xa83e32, 0x3f6ea5, 0x7a9a3a];
+  const crateColors = [0xc96f2e, 0x2e8b74, 0xd9a441, 0xa83e32, 0x3f6ea5, 0x7a9a3a, 0xc23a7a, 0x2e9ab0, 0xe06a3a, 0x6a4ac2];
   const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), standard(0xffffff), 130);
   const barrels = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.55, 0.62, 1.25, 9), standard(0x6d4a2a), 60);
@@ -291,7 +291,8 @@ function buildLanternField(sink) {
   function refresh() {
     sink.forEach((l, i) => {
       const on = lit.has(l.district) || lit.has('pasar') && l.district === 'pasar';
-      const c = on ? (i % 3 === 0 ? warm2 : warm) : dim;
+      const c = on ? [warm, warm2, new THREE.Color(0xffc95e), new THREE.Color(0xff8a5e),
+                      new THREE.Color(0xff6e8a), new THREE.Color(0x6ed9c9)][i % 6] : dim;
       orbs.setColorAt(i, c);
       const g = on ? 0.5 : 0.04;
       glowCol[i * 3] = g; glowCol[i * 3 + 1] = g * 0.62; glowCol[i * 3 + 2] = g * 0.26;
@@ -308,6 +309,7 @@ function buildLanternField(sink) {
         .map((l) => new THREE.Vector3(l.x, l.y, l.z));
     },
     count: n,
+    litCount() { return sink.filter((l) => lit.has(l.district)).length; },
   };
 }
 
@@ -698,6 +700,64 @@ function buildRouteLanterns() {
   return { group, setRoute, update, points: () => points.map(([x, z]) => new THREE.Vector3(x, 1, z)) };
 }
 
+
+// Festival bunting: hundreds of small dyed flags strung over the market
+// canal — the colour noise of a real floating market at dusk.
+function buildBunting() {
+  const flagGeo = new THREE.BufferGeometry();
+  flagGeo.setAttribute('position', new THREE.Float32BufferAttribute(
+    [-0.55, 0, 0, 0.55, 0, 0, 0, -1.25, 0], 3));
+  flagGeo.computeVertexNormals();
+  const hues = [0xd94f3d, 0xe09a2e, 0x2e9ab0, 0x3d9a5a, 0xc23a7a, 0x6a4ac2,
+                0xf2d13d, 0x2e6ee0, 0xe06a3a, 0x1abc9c, 0xf27bb5, 0x8ac23a];
+  const rows = [];
+  for (const z of [72, 52, 30, 6, -20, -46, -70]) rows.push([-24, z, 24, z + 4, 11.6]);
+  rows.push([-66, 2, -34, 48, 10.6], [30, -40, 70, -80, 10.2], [-74, 144, -40, 182, 10.6]);
+  const per = 17, total = rows.length * per;
+  const flags = new THREE.InstancedMesh(flagGeo,
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), total);
+  flags.name = 'festival-bunting-flags';
+  let fi = 0;
+  for (const [ax, az, bx, bz, h] of rows) {
+    for (let i = 0; i < per; i++) {
+      const t = i / (per - 1);
+      dummy.position.set(ax + (bx - ax) * t, h - Math.sin(t * Math.PI) * 2.4, az + (bz - az) * t);
+      dummy.rotation.set(0, Math.atan2(bx - ax, bz - az) + Math.PI / 2, Math.sin(fi * 1.7) * 0.18);
+      dummy.scale.setScalar(0.92);
+      dummy.updateMatrix();
+      flags.setMatrixAt(fi, dummy.matrix);
+      flags.setColorAt(fi, tmpColor.setHex(hues[fi % hues.length]));
+      fi++;
+    }
+  }
+  return flags;
+}
+
+// The antagonist: a wall of night cloud rolling in from the east. Its
+// position is driven by the real sun countdown in main.js — as the timer
+// falls, the front crosses the river and eats the dusk.
+function buildNightFront() {
+  const group = new THREE.Group();
+  group.name = 'night-front-antagonist';
+  const mats = [0x141c38, 0x1c2447, 0x0e1428].map((c) =>
+    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88, fog: false }));
+  for (let i = 0; i < 26; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mats[i % 3]);
+    const along = (i / 25 - 0.5) * 560;
+    puff.position.set(along * 0.48, 52 + (i % 5) * 11 + Math.sin(i * 2.3) * 6, along * -0.86);
+    puff.scale.set(44 + (i % 4) * 13, 13 + (i % 3) * 5, 26);
+    group.add(puff);
+  }
+  const rain = new THREE.Mesh(new THREE.PlaneGeometry(620, 46),
+    new THREE.MeshBasicMaterial({ color: 0x101830, transparent: true, opacity: 0.34,
+      side: THREE.DoubleSide, depthWrite: false, fog: false }));
+  rain.position.y = 16;
+  rain.name = 'night-front-rain-veil';
+  group.add(rain);
+  group.rotation.y = Math.atan2(0.86, 0.48);
+  return group;
+}
+
 export function buildWorld(scene) {
   const lanternSink = [];
   const plots = housePlots();
@@ -713,6 +773,9 @@ export function buildWorld(scene) {
   scene.add(lighthouse);
   scene.add(buildAtmosphere());
   scene.add(buildLanternStrings(lanternSink));
+  scene.add(buildBunting());
+  const nightFront = buildNightFront();
+  scene.add(nightFront);
   const lanterns = buildLanternField(lanternSink);
   scene.add(lanterns.group);
   const beacons = new Map();
@@ -741,7 +804,11 @@ export function buildWorld(scene) {
       pts.push(lighthouse.userData.lampPoint, ...route.points());
       return pts;
     },
-    update(time) {
+    update(time, night = 0) {
+      // Front starts 430m east, crosses overhead as the sun timer dies.
+      const dist = 460 - night * 230;
+      nightFront.position.set(dist * 0.86, 0, dist * 0.48);
+      nightFront.visible = night > 0.04;
       lighthouse.userData.beam.rotation.y = time * 0.22;
       saltYard.userData.wheel.rotation.z = time * 0.35;
       route.update(time);
