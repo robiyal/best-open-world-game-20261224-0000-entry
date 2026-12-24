@@ -184,6 +184,54 @@ export function buildTradeBoat(tint) {
   return boat;
 }
 
+// Juragan Sari: the rival merchant queen. Magenta hull and canopy, a tall
+// name banner and three pink lanterns so she reads as the antagonist from
+// any thumbnail. She races her own lantern chain against yours.
+export function buildSariBoat() {
+  const boat = new THREE.Group();
+  boat.name = 'juragan-sari-rival';
+  boat.scale.setScalar(1.22);
+  const hull = new THREE.Mesh(hullGeometry(11.0, 2.6), standard(0x7a1440, 0.8));
+  hull.position.y = 0.55; hull.castShadow = true; boat.add(hull);
+  const stripe = new THREE.Mesh(hullGeometry(11.2, 2.66), standard(0xff2e88, 0.75));
+  stripe.position.y = 1.0; stripe.scale.y = 0.36; boat.add(stripe);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.22, 8.2), standard(0x5c2a3a));
+  deck.position.y = 1.16; boat.add(deck);
+  const canopy = wovenCanopy(3.5, 4.4);
+  canopy.material = canopy.material.clone();
+  canopy.material.color.setHex(0xd81b74);
+  canopy.position.set(0, 2.05, 0.2); canopy.castShadow = true; boat.add(canopy);
+  const figure = buildFerrymanFigure();
+  figure.group.scale.setScalar(1.3);
+  figure.group.position.set(0, 1.26, 3.7);
+  figure.group.rotation.y = Math.PI;
+  boat.add(figure.group);
+  for (const [x, z, y] of [[0, -5.0, 3.9], [-1.3, -2.2, 3.3], [1.3, -2.2, 3.3]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.4, 6), standard(0x3c2817));
+    post.position.set(x, y - 1.2, z); boat.add(post);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 11),
+      new THREE.MeshBasicMaterial({ color: 0xff5fa8 }));
+    orb.position.set(x, y, z); orb.scale.y = 1.18; boat.add(orb);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture(), transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, opacity: 0.85, color: 0xff5fa8 }));
+    glow.scale.setScalar(5.6); glow.position.copy(orb.position); boat.add(glow);
+  }
+  // Name banner: a canvas nameplate that always faces the camera.
+  const cnv = document.createElement('canvas'); cnv.width = 512; cnv.height = 96;
+  const g = cnv.getContext('2d');
+  g.fillStyle = 'rgba(90,8,48,0.92)';
+  g.beginPath(); g.roundRect(6, 10, 500, 76, 34); g.fill();
+  g.strokeStyle = '#ffb3d4'; g.lineWidth = 5; g.stroke();
+  g.font = 'bold 52px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffe3f0'; g.fillText('JURAGAN SARI', 256, 50);
+  const plate = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(cnv), transparent: true, depthWrite: false }));
+  plate.scale.set(11.5, 2.16, 1); plate.position.set(0, 6.4, 0);
+  boat.add(plate);
+  return boat;
+}
+
 // Wake foam: a ring buffer of fading flat discs trailing the stern.
 export function buildWakeFoam(count = 90) {
   const geo = new THREE.CircleGeometry(1, 12);
