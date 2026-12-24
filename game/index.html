@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SENJA KELOTOK — 5 beacons, 5 districts, 245 lanterns, 1 floating river market</title>
+<title>SENJA KELOTOK — every beacon you light turns the tide on Juragan Sari · 5 districts · 245 lanterns</title>
 <style>
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#141b31;
     font-family:Georgia,'Times New Roman',serif;color:#ffe9c4}
@@ -18,8 +18,28 @@
   #hud-title{top:14px;left:50%;transform:translateX(-50%);font-size:17px;
     letter-spacing:.34em;color:#ffd98f}
   #hud-status{top:14px;right:16px;text-align:right}
-  #hud-task{bottom:16px;left:50%;transform:translateX(-50%);font-size:14px;
+  #hud-task{top:58px;left:50%;transform:translateX(-50%);font-size:14px;
     letter-spacing:.1em;color:#ffe2ae}
+  #tide-cards{position:fixed;z-index:6;left:50%;bottom:40px;transform:translateX(-50%);
+    display:none;gap:10px}
+  .tide-card{width:188px;padding:8px 12px 9px;border-radius:14px;cursor:pointer;
+    background:linear-gradient(165deg,rgba(24,32,64,.92),rgba(10,16,34,.92));
+    border:2px solid rgba(255,214,150,.55);box-shadow:0 6px 18px rgba(0,0,0,.55);
+    text-align:center;text-shadow:0 1px 3px #000}
+  .tide-card:hover{border-color:#ffd98f}
+  .tide-card .key{font-size:11px;letter-spacing:.3em;color:#9fd8ff}
+  .tide-card .name{font-size:19px;font-weight:bold;letter-spacing:.06em;color:#ffd98f;line-height:1.15}
+  .tide-card .fx{font-size:15px;font-weight:bold;color:#fff3d6;line-height:1.25}
+  .tide-card .sub{font-size:11.5px;letter-spacing:.04em;color:rgba(255,233,196,.85)}
+  .tide-card.rival{border-color:rgba(255,95,168,.75)}
+  .tide-card.rival .name{color:#ff8fbf}
+  #tide-banner{position:fixed;z-index:6;left:50%;bottom:44px;transform:translateX(-50%);
+    display:none;padding:7px 20px;border-radius:999px;font-size:16px;font-weight:bold;
+    letter-spacing:.12em;color:#fff3d6;background:rgba(90,8,48,.78);
+    border:1.5px solid rgba(255,143,191,.8);text-shadow:0 1px 3px #000;white-space:nowrap}
+  #depth-footer{position:fixed;z-index:5;left:50%;bottom:10px;transform:translateX(-50%);
+    font-size:12.5px;font-weight:bold;letter-spacing:.18em;color:rgba(255,233,196,.92);
+    text-shadow:0 1px 4px #000;white-space:nowrap}
   #map-board{position:fixed;z-index:5;left:16px;bottom:16px;width:138px;height:106px;
     background:linear-gradient(160deg,#4a3220,#33220f 60%,#241708);
     border:2px solid #6d4a26;border-radius:8px;padding:5px;
@@ -30,10 +50,10 @@
   #hint{position:fixed;z-index:5;right:16px;bottom:16px;font-size:12px;
     letter-spacing:.08em;color:rgba(255,233,196,.82);text-align:right;
     text-shadow:0 1px 3px #000;line-height:1.55}
-  #poster-stat{position:fixed;z-index:5;right:18px;bottom:64px;text-align:right;
+  #poster-stat{position:fixed;z-index:5;right:18px;bottom:52px;text-align:right;
     background:rgba(10,16,30,.55);border:1px solid rgba(255,214,150,.4);border-radius:14px;
     padding:8px 18px 10px;text-shadow:0 2px 6px #000}
-  #poster-big{font-size:66px;font-weight:bold;line-height:.95;color:#ffd98f;letter-spacing:.02em}
+  #poster-big{font-size:60px;font-weight:bold;line-height:.95;color:#ffd98f;letter-spacing:.02em}
   #poster-label{font-size:12px;letter-spacing:.16em;color:#ffe9c4}
   #toast{position:fixed;z-index:6;left:50%;top:19%;transform:translateX(-50%);
     font-size:30px;letter-spacing:.3em;color:#ffd98f;text-shadow:0 2px 14px #000,0 0 26px rgba(255,154,60,.55);
@@ -49,9 +69,16 @@
 <div class="pill" id="hud-title">SENJA KELOTOK</div>
 <div class="pill" id="hud-status"><span id="clock-label">DUSK</span> · <span id="speed-label">0 KTS</span></div>
 <div id="map-board"><div id="map-label">RIVER MAP</div><canvas id="map-canvas" width="344" height="264"></canvas></div>
-<div class="pill" id="hud-task">Light the 5 harbor beacons — follow the gold lantern route</div>
+<div class="pill" id="hud-task">Every beacon you light, you turn the tide — pick 1 of 3 currents</div>
+<div id="tide-cards">
+  <div class="tide-card" data-tide="0"><div class="key">PRESS 7</div><div class="name">ARUS DORONG</div><div class="fx">+45% SPEED · 25s</div><div class="sub">tail current shoves your kelotok</div></div>
+  <div class="tide-card rival" data-tide="1"><div class="key">PRESS 8</div><div class="name">ARUS BALIK</div><div class="fx">SARI STALLED 18s</div><div class="sub">reverse current pins Juragan Sari</div></div>
+  <div class="tide-card" data-tide="2"><div class="key">PRESS 9</div><div class="name">ARUS LENTERA</div><div class="fx">+24 LANTERNS WAKE</div><div class="sub">nearest dark lanterns light now</div></div>
+</div>
+<div id="tide-banner"></div>
+<div id="depth-footer"></div>
 <div id="poster-stat"><div id="poster-big">1/5</div><div id="poster-label">BEACONS LIT</div></div>
-<div id="hint">W A S D sail · Shift surge · Space bell<br>E step ashore · drag mouse to look · 1–4 views</div>
+<div id="hint">W A S D sail · Shift surge · Space bell<br>7·8·9 turn the tide · E ashore · 1–4 views</div>
 <div id="toast"></div>
 <script type="module" src="./src/main.js"></script>
 </body>
