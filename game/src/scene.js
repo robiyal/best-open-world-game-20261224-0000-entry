@@ -69,6 +69,13 @@ function buildTerrain() {
     else if (y < 0.55) c = mud.clone().lerp(sand, smoothstep(-0.4, 0.55, y));
     else if (y < 5.5) c = grass.clone().lerp(deepGrass, n);
     else c = deepGrass.clone().lerp(hill, smoothstep(5.5, 15, y));
+    // Zone contrast in the ground itself: salt-pale west, mangrove-dark
+    // east, bell-red earth north-west, blue-grey rock at the delta.
+    if (y > 0.55) {
+      const d = nearestDistrict(x, z);
+      const dist = Math.hypot(x - d.x, z - d.z);
+      c.lerp(new THREE.Color(d.ground), 0.55 * smoothstep(150, 55, dist));
+    }
     c.offsetHSL(0, 0, (n - 0.5) * 0.035);
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
@@ -85,6 +92,7 @@ function buildTerrain() {
 function housePlots() {
   const plots = [];
   for (const ch of CHANNELS) {
+    if (ch.name === 'pasar-cut') continue; // shortcut stays wild, no plots
     const pts = ch.pts;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
@@ -97,6 +105,7 @@ function housePlots() {
         const dirx = (b[0] - a[0]) / len, dirz = (b[1] - a[1]) / len;
         for (const side of [-1, 1]) {
           const density = ch.name === 'main-canal' ? 0.86
+            : ch.name === 'pasar-cut' ? 0
             : ch.name === 'mangrove-cut' ? 0.22 : 0.55;
           if (rand() > density) continue;
           const off = half + 10.5 + rand() * 8;
@@ -113,8 +122,7 @@ function housePlots() {
   return plots;
 }
 
-const WALL_PALETTE = [0xb07a4a, 0xc08a54, 0x9c6b42, 0xcfa06a, 0x8f7460, 0xb96f4c, 0x4e8d84, 0x7a9a5a, 0xb55a6e, 0x5a7ab0, 0xd9b878, 0x8a5aa0];
-const ROOF_PALETTE = [0xd06336, 0xc2512a, 0xdd7a44, 0x9c5f38, 0x3d857c, 0xa84a34, 0x2e6e8e, 0x7a4a8c, 0xc23a5e, 0x4a7a3a, 0xe09a2e, 0x365a7a];
+const DISTRICT_BY_ID = Object.fromEntries(DISTRICTS.map((d) => [d.id, d]));
 
 function buildStiltHouses(plots, lanternSink) {
   const group = new THREE.Group();
@@ -137,13 +145,13 @@ function buildStiltHouses(plots, lanternSink) {
     dummy.scale.set(p.w, p.h, p.d);
     dummy.updateMatrix();
     walls.setMatrixAt(i, dummy.matrix);
-    walls.setColorAt(i, tmpColor.setHex(pick(WALL_PALETTE)));
+    walls.setColorAt(i, tmpColor.setHex(pick(DISTRICT_BY_ID[p.district].walls)));
     dummy.position.y = floorY + p.h;
     dummy.rotation.z = (rand() - 0.5) * 0.05;
     dummy.scale.set(p.w * (1.1 + rand() * 0.22), 1.35 + rand() * 1.15, p.d * (1.12 + rand() * 0.2));
     dummy.updateMatrix();
     roofs.setMatrixAt(i, dummy.matrix);
-    roofs.setColorAt(i, tmpColor.setHex(pick(ROOF_PALETTE)));
+    roofs.setColorAt(i, tmpColor.setHex(pick(DISTRICT_BY_ID[p.district].roofs)));
     const cos = Math.cos(p.face), sin = Math.sin(p.face);
     for (const [lx, lz] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) {
       const wx = p.x + (lx * p.w) * cos + (lz * p.d) * sin;
@@ -292,8 +300,8 @@ function buildLanternField(sink) {
   function refresh() {
     sink.forEach((l, i) => {
       const on = lit.has(l.district) || bonus.has(i);
-      const c = on ? [warm, warm2, new THREE.Color(0xffc95e), new THREE.Color(0xff8a5e),
-                      new THREE.Color(0xff6e8a), new THREE.Color(0x6ed9c9)][i % 6] : dim;
+      const palette = DISTRICT_BY_ID[l.district].lanterns;
+      const c = on ? new THREE.Color(palette[i % palette.length]) : dim;
       orbs.setColorAt(i, c);
       const g = on ? 0.5 : 0.04;
       glowCol[i * 3] = g; glowCol[i * 3 + 1] = g * 0.62; glowCol[i * 3 + 2] = g * 0.26;
@@ -571,7 +579,7 @@ function buildLighthouse() {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: GLOW, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, opacity: 0.95 }));
-  glow.scale.setScalar(26);
+  glow.scale.setScalar(38);
   glow.position.set(x, y + 2.2, z);
   group.add(glow);
   const beamGeo = new THREE.ConeGeometry(7, 72, 18, 1, true);
@@ -629,7 +637,16 @@ function buildBeaconDock(district) {
   glow.scale.setScalar(12.5);
   glow.position.copy(orb.position);
   group.add(glow);
-  return { group, orbMat, glow, point: new THREE.Vector3(x, 7.0, z), pierY: 1.45 };
+  // Sightline pillar: a tall shaft of district-coloured light over the
+  // NEXT dark beacon only — see it from across the river, then go there.
+  const pillar = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.5, 3.2, 74, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: district.hue, transparent: true, opacity: 0,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+  pillar.position.set(x, 42, z);
+  pillar.name = `sightline-pillar-${district.id}`;
+  group.add(pillar);
+  return { group, orbMat, glow, pillar, point: new THREE.Vector3(x, 7.0, z), pierY: 1.45 };
 }
 
 // Dusk cloud silhouettes and low mist sheets over the mangrove cut.
@@ -769,6 +786,209 @@ function buildNightFront() {
   return group;
 }
 
+// Diegetic carved signboards: the district name on wood at its beacon pier
+// and at the canal junctions, so zones announce themselves in-world.
+function signTexture(text, accent) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3d2817'; ctx.fillRect(0, 0, 512, 96);
+  ctx.strokeStyle = accent; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 84);
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffe9c4';
+  ctx.fillText(text, 256, 50);
+  return new THREE.CanvasTexture(c);
+}
+
+function buildSign(text, x, z, faceAngle, accent = '#ffc95e', scale = 1) {
+  const group = new THREE.Group();
+  const wood = standard(0x54371e);
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 5.6 * scale, 7), wood);
+    post.position.set(side * 3.4 * scale, 2.8 * scale, 0);
+    post.castShadow = true;
+    group.add(post);
+  }
+  const board = new THREE.Mesh(new THREE.BoxGeometry(8.6 * scale, 1.6 * scale, 0.28),
+    new THREE.MeshStandardMaterial({ map: signTexture(text, accent), roughness: 0.9 }));
+  board.position.y = 5.2 * scale;
+  board.castShadow = true;
+  group.add(board);
+  group.position.set(x, Math.max(bankHeight(x, z), 0.2), z);
+  group.rotation.y = faceAngle;
+  return group;
+}
+
+function buildDistrictSigns() {
+  const group = new THREE.Group();
+  group.name = 'district-signboards';
+  const accents = { pasar: '#ff9a3c', garam: '#fff3d6', bakau: '#7dd9a0',
+                    lonceng: '#ff5a3c', muara: '#bfe0f2' };
+  for (const d of DISTRICTS) {
+    const [bx, bz] = d.beacon;
+    const dx = d.x - bx, dz = d.z - bz, len = Math.hypot(dx, dz) || 1;
+    group.add(buildSign(d.name, bx + (dx / len) * 9, bz + (dz / len) * 9,
+      Math.atan2(-dx, -dz), accents[d.id], d.id === 'pasar' ? 1.15 : 1));
+  }
+  // Junction signs: the shortcut is discoverable in-world, not on the route.
+  group.add(buildSign('JALAN PINTAS GARAM', -13, 14, Math.PI, '#fff3d6', 0.9));
+  group.add(buildSign('HUTAN BAKAU', 16, -30, Math.PI, '#7dd9a0', 0.9));
+  group.add(buildSign('JEMBATAN LONCENG', -16, 146, 0.5, '#ff5a3c', 0.9));
+  return group;
+}
+
+// Zone props and living detail: fireflies over the mangrove cut, stone
+// lanterns and red banners at the bell gates, channel buoys at the delta,
+// market figures working the piers, birds crossing the dusk. None of it
+// waits for the player.
+function buildDistrictLife() {
+  const group = new THREE.Group();
+  group.name = 'district-life-and-props';
+  const lifeRand = seededRandom(777001);
+  const animated = { fireflies: null, buoys: [], figures: [], birds: null };
+
+  // Bakau fireflies: green-gold points drifting over the roots.
+  const ffCount = 130;
+  const ffPos = new Float32Array(ffCount * 3);
+  const ffBase = [];
+  for (let i = 0; i < ffCount; i++) {
+    const x = 40 + lifeRand() * 150, z = -105 + lifeRand() * 70, y = 1.2 + lifeRand() * 4.5;
+    ffBase.push([x, y, z, lifeRand() * Math.PI * 2]);
+    ffPos.set([x, y, z], i * 3);
+  }
+  const ffGeo = new THREE.BufferGeometry();
+  ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+  const fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({
+    size: 0.85, map: GLOW, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0xb8e06e, sizeAttenuation: true }));
+  fireflies.name = 'bakau-fireflies';
+  group.add(fireflies);
+  animated.fireflies = { geo: ffGeo, base: ffBase };
+
+  // Lonceng stone lanterns + hanging red banners along the bell branch.
+  const stone = standard(0x6b7280, 1.0);
+  const bannerMat = new THREE.MeshBasicMaterial({ color: 0xb53024, side: THREE.DoubleSide });
+  for (let i = 0; i < 10; i++) {
+    const t = i / 9;
+    const x = -30 - t * 120, z = 158 + Math.sin(t * 3) * 4 + (i % 2 ? 15 : -15);
+    const y = Math.max(bankHeight(x, z), 0.3);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 2.6, 7), stone);
+    post.position.set(x, y + 1.3, z);
+    const capStone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.8, 4), stone);
+    capStone.position.set(x, y + 3.1, z);
+    capStone.rotation.y = Math.PI / 4;
+    const glowBox = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72),
+      new THREE.MeshBasicMaterial({ color: 0xff8a5e }));
+    glowBox.position.set(x, y + 2.55, z);
+    group.add(post, capStone, glowBox);
+    if (i % 2 === 0) {
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.6), bannerMat);
+      banner.position.set(x + 2.2, y + 4.6, z);
+      banner.rotation.y = lifeRand() * Math.PI;
+      group.add(banner);
+    }
+  }
+
+  // Muara channel buoys bobbing on the delta water.
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const x = 18 + t * 62 + (i % 2 ? 9 : -9), z = -118 - t * 74;
+    const buoy = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.2, 9),
+      standard(i % 2 ? 0xb5502e : 0xe8ddc8, 0.8));
+    body.position.y = 0.7;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe08a }));
+    tip.position.y = 2.0;
+    buoy.add(body, tip);
+    buoy.position.set(x, 0, z);
+    group.add(buoy);
+    animated.buoys.push({ buoy, phase: lifeRand() * Math.PI * 2 });
+  }
+
+  // Garam salt sacks stacked by the pier; a beached hollow hull in bakau —
+  // small environmental stories, not labels.
+  const sackMat = standard(0xe8e2d2, 1.0);
+  for (let i = 0; i < 14; i++) {
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.85, 9, 7), sackMat);
+    const x = -120 + lifeRand() * 22, z = -38 - lifeRand() * 16;
+    sack.position.set(x, Math.max(bankHeight(x, z), 0.4) + 0.45 + (i > 9 ? 0.85 : 0), z);
+    sack.scale.set(1, 0.62, 0.8);
+    sack.castShadow = true;
+    group.add(sack);
+  }
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 0.7, 11, 9, 1, true),
+    standard(0x4c3a2c, 1.0));
+  hull.position.set(96, 0.9, -88);
+  hull.rotation.set(0.35, 0.8, Math.PI / 2 - 0.18);
+  group.add(hull);
+
+  // Market figures working the piers — the world is inhabited.
+  const shirtColors = [0xc96f2e, 0x2e8b74, 0xb55a6e, 0xd9a441, 0x5a7ab0, 0x7a9a3a];
+  const figureSpots = [];
+  for (let z = 84; z > -64; z -= 11) {
+    figureSpots.push([-(21.5 + lifeRand() * 2), z + lifeRand() * 4]);
+    figureSpots.push([21.5 + lifeRand() * 2, z - 5 + lifeRand() * 4]);
+  }
+  figureSpots.push([-122, -42], [-116, -52], [-70, 156], [-104, 172], [64, -180]);
+  figureSpots.forEach(([x, z], i) => {
+    const fig = new THREE.Group();
+    const y = Math.max(bankHeight(x, z), 0.35);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 1.25, 8),
+      standard(shirtColors[i % shirtColors.length], 0.95));
+    body.position.y = 1.05;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), standard(0xc98a5e, 0.9));
+    head.position.y = 1.95;
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.42, 12), standard(0xd9b878, 0.95));
+    hat.position.y = 2.22;
+    fig.add(body, head, hat);
+    fig.position.set(x, y, z);
+    fig.rotation.y = lifeRand() * Math.PI * 2;
+    group.add(fig);
+    animated.figures.push({ fig, baseY: y, phase: lifeRand() * Math.PI * 2 });
+  });
+
+  // A bird flock crossing the dusk on its own schedule.
+  const birdCount = 26;
+  const birdPos = new Float32Array(birdCount * 3);
+  const birdGeo = new THREE.BufferGeometry();
+  birdGeo.setAttribute('position', new THREE.BufferAttribute(birdPos, 3));
+  const birds = new THREE.Points(birdGeo, new THREE.PointsMaterial({
+    size: 1.15, color: 0x1c2438, sizeAttenuation: true }));
+  birds.name = 'dusk-bird-flock';
+  group.add(birds);
+  animated.birds = { geo: birdGeo, count: birdCount };
+
+  function update(time) {
+    const ff = animated.fireflies;
+    ff.base.forEach(([x, y, z, ph], i) => {
+      ff.geo.attributes.position.setXYZ(i,
+        x + Math.sin(time * 0.7 + ph) * 2.4,
+        y + Math.sin(time * 1.3 + ph * 2) * 0.7,
+        z + Math.cos(time * 0.55 + ph) * 2.4);
+    });
+    ff.geo.attributes.position.needsUpdate = true;
+    for (const { buoy, phase } of animated.buoys) {
+      buoy.position.y = Math.sin(time * 1.4 + phase) * 0.22;
+      buoy.rotation.z = Math.sin(time * 1.1 + phase) * 0.09;
+    }
+    for (const { fig, baseY, phase } of animated.figures) {
+      fig.position.y = baseY + Math.abs(Math.sin(time * 2.1 + phase)) * 0.07;
+      fig.rotation.y += Math.sin(time * 0.6 + phase) * 0.0009;
+    }
+    const birds2 = animated.birds;
+    const cx = -190 + ((time * 7) % 420), cy = 58 + Math.sin(time * 0.4) * 5;
+    for (let i = 0; i < birds2.count; i++) {
+      const row = Math.floor(i / 2), side = i % 2 ? 1 : -1;
+      birds2.geo.attributes.position.setXYZ(i,
+        cx - row * 3.4, cy + Math.sin(time * 3 + i) * 0.8, -60 + side * row * 2.6);
+    }
+    birds2.geo.attributes.position.needsUpdate = true;
+  }
+  return { group, update };
+}
+
 export function buildWorld(scene) {
   const lanternSink = [];
   const plots = housePlots();
@@ -797,8 +1017,13 @@ export function buildWorld(scene) {
   }
   const route = buildRouteLanterns();
   scene.add(route.group);
+  scene.add(buildDistrictSigns());
+  const life = buildDistrictLife();
+  scene.add(life.group);
+  let nextBeaconId = null;
   return {
     lanterns, beacons, route,
+    setNextBeacon(id) { nextBeaconId = id; },
     houseCount: plots.length,
     lanternCount: lanterns.count,
     setBeaconLit(id, on) {
@@ -823,6 +1048,12 @@ export function buildWorld(scene) {
       lighthouse.userData.beam.rotation.y = time * 0.22;
       saltYard.userData.wheel.rotation.z = time * 0.35;
       route.update(time);
+      life.update(time);
+      for (const b of beacons.values()) {
+        const target = b.district.id === nextBeaconId && !b.lit
+          ? 0.20 + Math.sin(time * 2.2) * 0.07 : 0;
+        b.pillar.material.opacity += (target - b.pillar.material.opacity) * 0.12;
+      }
     },
   };
 }
