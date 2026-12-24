@@ -172,7 +172,7 @@ export function createHud(onTide) {
       bannerEl.textContent = state.tideBanner || '';
       footerEl.textContent =
         `5 DISTRICTS · ${state.houses} HOUSES · ${state.lanternsTotal} LANTERNS · ` +
-        `${state.npcBoats} TRADE BOATS · 3 TIDES · BEACONS ${litCount}/5`;
+        `${state.npcBoats} TRADE BOATS · 3 TIDES`;
       drawMap(state);
     },
     toast(text) {
