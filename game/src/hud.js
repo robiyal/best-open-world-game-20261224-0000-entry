@@ -7,7 +7,7 @@ import { CHANNELS, DISTRICTS } from './world.js';
 
 const MAP_RANGE = 245;
 
-export function createHud() {
+export function createHud(onTide) {
   const dotsEl = document.getElementById('beacon-dots');
   const countEl = document.getElementById('beacon-count');
   const districtEl = document.getElementById('district-name');
@@ -17,6 +17,12 @@ export function createHud() {
   const posterBig = document.getElementById('poster-big');
   const posterLabel = document.getElementById('poster-label');
   const toastEl = document.getElementById('toast');
+  const cardsEl = document.getElementById('tide-cards');
+  const bannerEl = document.getElementById('tide-banner');
+  const footerEl = document.getElementById('depth-footer');
+  cardsEl.querySelectorAll('.tide-card').forEach((card) => {
+    card.addEventListener('click', () => onTide && onTide(Number(card.dataset.tide)));
+  });
   const mapCanvas = document.getElementById('map-canvas');
   const ctx = mapCanvas.getContext('2d');
   let toastTimer = 0;
@@ -123,6 +129,16 @@ export function createHud() {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+    // Juragan Sari on the map: a magenta diamond with her name.
+    if (state.sari) {
+      const [sx2, sz2] = toMap(state.sari.x, state.sari.z);
+      ctx.save(); ctx.translate(sx2, sz2); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ff2e88'; ctx.strokeStyle = '#ffe3f0'; ctx.lineWidth = 2;
+      ctx.fillRect(-7, -7, 14, 14); ctx.strokeRect(-7, -7, 14, 14);
+      ctx.restore();
+      ctx.font = 'bold 14px Georgia, serif'; ctx.fillStyle = '#ff8fbf';
+      ctx.fillText('SARI', sx2, sz2 - 14);
+    }
     ctx.strokeStyle = 'rgba(255,214,150,0.35)';
     ctx.lineWidth = 2;
     ctx.strokeRect(3, 3, w - 6, h - 6);
@@ -138,18 +154,25 @@ export function createHud() {
       const sun = Math.max(0, Math.ceil(state.sunLeft ?? 240));
       clockEl.textContent = litCount === 5 ? 'HARBOR LIT'
         : sun > 0 ? `SUN ${Math.floor(sun / 60)}:${String(sun % 60).padStart(2, '0')}` : 'NIGHTFALL';
-      if (litCount === 5) {
-        posterBig.textContent = '5/5';
-        posterLabel.textContent = `HARBOR LIT · ${state.lanternsLit}/${state.lanternsTotal} LANTERNS`;
-      } else {
-        posterBig.textContent = `${state.nextDist} M`;
-        posterLabel.textContent = `TO ${state.nextName} · BEACONS ${litCount}/5`;
-      }
+      const margin = state.lanternsLit - state.sariLanterns;
+      posterBig.textContent = `${state.lanternsLit}/${state.lanternsTotal}`;
+      posterLabel.innerHTML = litCount === 5
+        ? `HARBOR LIT · SARI ${state.sariLanterns} · MARGIN ${margin >= 0 ? '+' : ''}${margin} · ${state.raceClock}`
+        : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · ${margin >= 0 ? 'AHEAD +' + margin : 'BEHIND ' + margin}`;
+      posterLabel.style.color = margin >= 0 ? '#ffe9c4' : '#ff8fbf';
       speedEl.textContent = litCount === 5 && state.shot === 4
         ? '5/5 LIT' : `${Math.abs(Math.round(state.speed * 1.9))} KTS`;
       taskEl.textContent = litCount === 5
-        ? 'HARBOR LIT — every district lantern burns gold. Sail free, ferryman.'
-        : `${state.lanternsLit}/${state.lanternsTotal} lanterns lit · next ${state.nextName} ${state.nextDist} m · beacon = +25s dusk`;
+        ? `HARBOR LIT in ${state.raceClock} — you beat Juragan Sari by ${margin} lanterns`
+        : state.tidePending
+          ? 'BEACON LIT — TURN THE TIDE: pick 1 of 3 currents (7 · 8 · 9)'
+          : `next ${state.nextName} ${state.nextDist} m · light it and you turn the tide on Sari`;
+      cardsEl.style.display = state.tidePending ? 'flex' : 'none';
+      bannerEl.style.display = !state.tidePending && state.tideBanner ? 'block' : 'none';
+      bannerEl.textContent = state.tideBanner || '';
+      footerEl.textContent =
+        `5 DISTRICTS · ${state.houses} HOUSES · ${state.lanternsTotal} LANTERNS · ` +
+        `${state.npcBoats} TRADE BOATS · 3 TIDES · BEACONS ${litCount}/5`;
       drawMap(state);
     },
     toast(text) {
