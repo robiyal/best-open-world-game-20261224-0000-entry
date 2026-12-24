@@ -42,7 +42,7 @@ export function buildFerrymanFigure() {
   const figure = new THREE.Group();
   figure.name = 'caping-ferryman';
   const skin = standard(0x9a6a44, 0.8);
-  const shirt = standard(0x2c4a7c, 0.92);
+  const shirt = standard(0x146b7a, 0.92);
   const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.38, 0.95, 8), standard(0x4a3428));
   legs.position.y = 0.48;
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.95, 9), shirt);
@@ -52,10 +52,10 @@ export function buildFerrymanFigure() {
   sash.rotation.x = Math.PI / 2;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), skin);
   head.position.y = 2.12;
-  const caping = new THREE.Mesh(new THREE.ConeGeometry(1.24, 0.46, 18), standard(0xd9b878, 0.95));
+  const caping = new THREE.Mesh(new THREE.ConeGeometry(1.42, 0.52, 18), standard(0xe8c87e, 0.95));
   caping.position.y = 2.44;
   caping.castShadow = true;
-  const capingRim = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.05, 6, 24), standard(0xb08a4e));
+  const capingRim = new THREE.Mesh(new THREE.TorusGeometry(1.40, 0.06, 6, 24), standard(0xc2492e));
   capingRim.position.y = 2.22;
   capingRim.rotation.x = Math.PI / 2;
   figure.add(legs, torso, sash, head, caping, capingRim);
@@ -78,7 +78,7 @@ export function buildFerrymanFigure() {
 export function buildHeroKelotok() {
   const boat = new THREE.Group();
   boat.name = 'hero-kelotok';
-  boat.scale.setScalar(1.12); // hero reads first at thumbnail size
+  boat.scale.setScalar(1.28); // hero is the poster subject, largest in frame
   const hull = new THREE.Mesh(hullGeometry(11.5, 2.5), standard(0x4c2f1c, 0.82));
   hull.position.y = 0.55;
   hull.castShadow = true;
@@ -87,12 +87,16 @@ export function buildHeroKelotok() {
   stripe.position.y = 1.02;
   stripe.scale.y = 0.34;
   boat.add(stripe);
+  const tealStripe = new THREE.Mesh(hullGeometry(11.7, 2.58), standard(0x177e89, 0.8));
+  tealStripe.position.y = 0.72;
+  tealStripe.scale.y = 0.22;
+  boat.add(tealStripe);
   const deck = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.22, 8.6), standard(0x8a6238));
   deck.position.y = 1.18;
   deck.receiveShadow = true;
   boat.add(deck);
-  const canopy = wovenCanopy(3.4, 5.2);
-  canopy.position.set(0, 2.05, 0.7);
+  const canopy = wovenCanopy(3.4, 4.3);
+  canopy.position.set(0, 2.05, 0.1);
   canopy.castShadow = true;
   boat.add(canopy);
   for (const [x, z] of [[-1.45, -1.6], [1.45, -1.6], [-1.45, 3.0], [1.45, 3.0]]) {
@@ -101,8 +105,8 @@ export function buildHeroKelotok() {
     boat.add(post);
   }
   const driver = buildFerrymanFigure();
-  driver.group.scale.setScalar(1.18);
-  driver.group.position.set(0, 1.28, 3.55);
+  driver.group.scale.setScalar(1.34);
+  driver.group.position.set(0, 1.28, 3.85);
   driver.group.rotation.y = Math.PI;
   boat.add(driver.group);
   const tiller = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 6), standard(0x3c2817));
