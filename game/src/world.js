@@ -15,14 +15,37 @@ export const CHANNELS = [
       [150, -70, 11], [186, -58, 15]] },
   { name: 'bell-branch', pts: [[2, 150, 14], [-48, 162, 13], [-98, 168, 13],
       [-144, 166, 15], [-180, 158, 19]] },
+  // The pasar cut: a narrow shortcut from the main canal into the salt
+  // branch. The gold route never uses it — finding it is the player's own
+  // agency, trading a tight throat against the long way round.
+  { name: 'pasar-cut', pts: [[0, 20, 9], [-26, 36, 8], [-52, 28, 10]] },
 ];
 
+// Each district owns a visual identity — wall/roof/lantern palettes and a
+// ground tint — so crossing a zone boundary reads before any label does:
+// pasar festival colour, garam salt-white, bakau deep green, lonceng
+// bell-red, muara blue-grey rock.
 export const DISTRICTS = [
-  { id: 'pasar',    name: 'PASAR UTAMA',     x: 0,    z: 46,   beacon: [-15, 28],   hue: 0xffb45e },
-  { id: 'garam',    name: 'DERMAGA GARAM',   x: -142, z: -58,  beacon: [-132, -48], hue: 0xffd9a0 },
-  { id: 'bakau',    name: 'HUTAN BAKAU',     x: 128,  z: -72,  beacon: [118, -64],  hue: 0xff8a3c },
-  { id: 'lonceng',  name: 'JEMBATAN LONCENG', x: -98, z: 168,  beacon: [-88, 160],  hue: 0xffc46b },
-  { id: 'muara',    name: 'MERCUSUAR MUARA', x: 96,   z: -196, beacon: [72, -188],  hue: 0xffe08a },
+  { id: 'pasar',    name: 'PASAR UTAMA',     x: 0,    z: 46,   beacon: [-15, 28],   hue: 0xffb45e,
+    walls: [0xb07a4a, 0xc96f2e, 0x4e8d84, 0xb55a6e, 0xd9b878, 0x5a7ab0],
+    roofs: [0xd06336, 0x3d857c, 0xc23a5e, 0xe09a2e, 0x2e6e8e],
+    lanterns: [0xff9a3c, 0xffc95e, 0xff6e8a, 0x6ed9c9], ground: 0x2c5a42 },
+  { id: 'garam',    name: 'DERMAGA GARAM',   x: -142, z: -58,  beacon: [-132, -48], hue: 0xffd9a0,
+    walls: [0xe3d7bd, 0xd8c9a8, 0xcbb894, 0xefe6d0, 0xbfae8e],
+    roofs: [0x8a6a4a, 0x6e7a86, 0x9c8464, 0x5d6b7a],
+    lanterns: [0xffe6b8, 0xffd9a0, 0xfff3d6], ground: 0x8a7c58 },
+  { id: 'bakau',    name: 'HUTAN BAKAU',     x: 128,  z: -72,  beacon: [118, -64],  hue: 0xff8a3c,
+    walls: [0x4a5a3e, 0x5d4a32, 0x3e5648, 0x6b5a3a],
+    roofs: [0x2e4a34, 0x3d5c2e, 0x54402a],
+    lanterns: [0xb8e06e, 0xffc95e, 0x7dd9a0], ground: 0x14382a },
+  { id: 'lonceng',  name: 'JEMBATAN LONCENG', x: -98, z: 168,  beacon: [-88, 160],  hue: 0xffc46b,
+    walls: [0xc8b090, 0xa84a34, 0xd9c4a0, 0x8c4a3a],
+    roofs: [0x9c3226, 0x7a2a20, 0xb5502e],
+    lanterns: [0xff5a3c, 0xffc46b, 0xff8a5e], ground: 0x4a4438 },
+  { id: 'muara',    name: 'MERCUSUAR MUARA', x: 96,   z: -196, beacon: [72, -188],  hue: 0xffe08a,
+    walls: [0x9aa8b4, 0xc4ccd2, 0x7d8fa0, 0xe0e4e6],
+    roofs: [0x365a7a, 0xb5502e, 0x2e4a66],
+    lanterns: [0xffe08a, 0xbfe0f2, 0xfff3d6], ground: 0x2c3e4c },
 ];
 
 // The order the gold lantern route visits the beacons from the spawn dock.
