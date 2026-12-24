@@ -113,14 +113,14 @@ function lightBeacon(id, announce = true) {
 // screenshots are honest renders of the same game at four real moments.
 const SHOT_PRESETS = {
   1: { name: 'VISTA_PASAR', boat: [6, 42], heading: 0.04, speed: 5.5,
-       lit: ['pasar'], camera: [-7.5, 5.6, 61], look: [1, 4.0, -26], time: 12.0 },
+       lit: ['pasar'], camera: [-4.5, 3.8, 57.5], look: [2.5, 3.6, -20], time: 12.0 },
   2: { name: 'BRIDGE_PASS', boat: [0, -6], heading: 0.0, speed: 6.5,
-       lit: ['pasar', 'garam'], camera: [-12.5, 3.2, -27], look: [1.5, 3.6, -4], time: 21.0 },
-  3: { name: 'MANGROVE_BEACON', boat: [92, -66], heading: -Math.PI / 2 + 0.08, speed: 5.0,
-       lit: ['pasar', 'garam', 'bakau'], camera: [64, 6.5, -44], look: [122, 6.0, -68],
+       lit: ['pasar', 'garam'], camera: [-9, 2.8, -21], look: [0.5, 3.2, -5], time: 21.0 },
+  3: { name: 'MANGROVE_BEACON', boat: [80, -60], heading: -Math.PI / 2 + 0.08, speed: 5.0,
+       lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46], look: [120, 4.0, -66],
        time: 33.0, roll: 0.044 },
   4: { name: 'AERIAL_CANAL', boat: [14, -58], heading: 0.2, speed: 4.0,
-       lit: [...ROUTE_ORDER], camera: [-78, 104, 138], look: [16, 0, -66], time: 47.0 },
+       lit: [...ROUTE_ORDER], camera: [-52, 58, 96], look: [20, 0, -70], time: 47.0 },
 };
 
 function applyShotPreset(n) {
@@ -313,7 +313,7 @@ function frame(now) {
   hero.driver.arms.forEach((arm, i) => {
     arm.rotation.x = -0.55 + Math.sin(time * 1.6 + i * 2.4) * 0.07;
   });
-  hero.bowGlow.material.opacity = 0.88 + Math.sin(time * 5.2) * 0.1;
+  hero.bowGlow.material.opacity = 0.72 + Math.sin(time * 5.2) * 0.08;
   wake.update(SHOT ? 0.016 : rawDt, state.boat, state.heading, state.speed, time);
   updateNpcs(SHOT ? 0 : rawDt, time);
   world.update(time);
