@@ -14,6 +14,8 @@ export function createHud() {
   const clockEl = document.getElementById('clock-label');
   const speedEl = document.getElementById('speed-label');
   const taskEl = document.getElementById('hud-task');
+  const posterBig = document.getElementById('poster-big');
+  const posterLabel = document.getElementById('poster-label');
   const toastEl = document.getElementById('toast');
   const mapCanvas = document.getElementById('map-canvas');
   const ctx = mapCanvas.getContext('2d');
@@ -133,12 +135,21 @@ export function createHud() {
         `<span class="dot${state.lit.has(d.id) ? ' lit' : ''}">●</span>`).join(' ');
       countEl.textContent = `${litCount}/5`;
       districtEl.textContent = state.districtName;
-      clockEl.textContent = litCount === 5 ? 'HARBOR LIT' : 'DUSK';
+      const sun = Math.max(0, Math.ceil(state.sunLeft ?? 240));
+      clockEl.textContent = litCount === 5 ? 'HARBOR LIT'
+        : sun > 0 ? `SUN ${Math.floor(sun / 60)}:${String(sun % 60).padStart(2, '0')}` : 'NIGHTFALL';
+      if (litCount === 5) {
+        posterBig.textContent = '5/5';
+        posterLabel.textContent = `HARBOR LIT · ${state.lanternsLit}/${state.lanternsTotal} LANTERNS`;
+      } else {
+        posterBig.textContent = `${state.nextDist} M`;
+        posterLabel.textContent = `TO ${state.nextName} · BEACONS ${litCount}/5`;
+      }
       speedEl.textContent = litCount === 5 && state.shot === 4
         ? '5/5 LIT' : `${Math.abs(Math.round(state.speed * 1.9))} KTS`;
       taskEl.textContent = litCount === 5
         ? 'HARBOR LIT — every district lantern burns gold. Sail free, ferryman.'
-        : `Light the 5 harbor beacons — next: ${state.nextName} · follow the gold route`;
+        : `${state.lanternsLit}/${state.lanternsTotal} lanterns lit · next ${state.nextName} ${state.nextDist} m · beacon = +25s dusk`;
       drawMap(state);
     },
     toast(text) {
