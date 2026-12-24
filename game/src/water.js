@@ -101,16 +101,18 @@ void main() {
   vec3 reflectDir = reflect(-viewDir, normal);
   float sunSpec = pow(max(dot(reflectDir, uSunDir), 0.0), 240.0);
   float sunBand = pow(max(dot(reflectDir, uSunDir), 0.0), 24.0);
-  col += vec3(1.0, 0.52, 0.20) * sunSpec * 0.9;
-  col += vec3(0.95, 0.42, 0.16) * sunBand * 0.09;
+  col += vec3(1.0, 0.52, 0.20) * sunSpec * 1.25;
+  col += vec3(0.95, 0.42, 0.16) * sunBand * 0.16;
+  float glint = smoothstep(0.72, 1.0, sin(p.x * 5.3 + uTime * 2.2) * sin(p.y * 4.6 - uTime * 1.7));
+  col += vec3(1.0, 0.62, 0.30) * glint * sunBand * 0.4;
   col += vec3(0.10, 0.16, 0.24) * smoothstep(0.10, 0.16, vCrest);
   for (int i = 0; i < 10; i++) {
     if (i >= uLanternCount) break;
     vec3 lp = uLanterns[i];
     float d = distance(vWorld.xz, lp.xz);
-    float pool = exp(-d * d / 42.0);
+    float pool = exp(-d * d / 60.0);
     float shimmer = 0.75 + 0.45 * sin(uTime * 3.1 + d * 2.6 + float(i) * 1.7);
-    col += vec3(1.0, 0.58, 0.20) * pool * shimmer * 0.17;
+    col += vec3(1.0, 0.58, 0.20) * pool * shimmer * 0.21;
   }
   float dist = distance(uCameraPos, vWorld);
   float fogMix = 1.0 - exp(-dist * dist * 0.0000125);
