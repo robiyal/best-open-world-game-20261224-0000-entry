@@ -8,7 +8,7 @@ import { DISTRICTS, ROUTE_LEGS, ROUTE_ORDER, bankHeight, channelClearance,
          nearestDistrict } from './world.js';
 import { SUN_DIRECTION, buildSkyDome, buildWaterSurface, updateWaterLanterns } from './water.js';
 import { buildWorld } from './scene.js';
-import { buildFerrymanFigure, buildHeroKelotok, buildTradeBoat, buildWakeFoam } from './boat.js';
+import { buildFerrymanFigure, buildHeroKelotok, buildSariBoat, buildTradeBoat, buildWakeFoam } from './boat.js';
 import { createHud } from './hud.js';
 import { createRiverAudio } from './audio.js';
 
@@ -21,7 +21,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.30;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x2d243b, 0.0031);
@@ -36,7 +36,7 @@ sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
 sun.shadow.camera.near = 40; sun.shadow.camera.far = 520;
 sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target);
-scene.add(new THREE.HemisphereLight(0x6d84b8, 0x2a3049, 1.35));
+scene.add(new THREE.HemisphereLight(0x7d94c8, 0x2a3049, 1.55));
 scene.add(new THREE.AmbientLight(0x46538a, 0.75));
 const fill = new THREE.DirectionalLight(0xffd2a8, 0.85);
 fill.position.set(90, 70, 190);
@@ -74,7 +74,13 @@ const npcs = NPC_ROUTES.map((route, i) => {
            dir: i % 2 ? 1 : -1, speed: 0.016 + (i % 3) * 0.004 };
 });
 
-const hud = createHud();
+// Juragan Sari sails the main canal against you, lighting her own chain.
+const sariBoat = buildSariBoat();
+scene.add(sariBoat);
+const SARI_ROUTE = [[10, -105], [2, -40], [0, 20], [-4, 80], [2, 150]];
+const sari = { pos: new THREE.Vector3(-4, 0, 8), heading: 0, seg: 1, t: 0.55, dir: 1 };
+
+const hud = createHud((i) => chooseTide(i));
 const audio = createRiverAudio();
 
 const state = {
@@ -90,6 +96,9 @@ const state = {
   sunLeft: 240, // seconds of dusk left; night front crosses as it dies
   orbitYaw: 0, orbitPitch: 0.34, orbitDist: 26,
   time: 0,
+  // The tide mechanic: every beacon lit, pick 1 of 3 currents.
+  tidePending: false, tideBoostLeft: 0, sariStallLeft: 0, tidePicks: 0,
+  tideBanner: '', sariLanterns: 118, sariTimer: 0, raceTime: 0,
 };
 
 function refreshRoute() {
@@ -108,21 +117,47 @@ function lightBeacon(id, announce = true) {
     const district = DISTRICTS.find((d) => d.id === id);
     audio.beaconChime(state.lit.size - 1);
     hud.toast(state.lit.size === 5 ? 'HARBOR LIT' : `${district.name} LIT · ${state.lit.size}/5`);
+    if (state.lit.size < 5) state.tidePending = true; // you turn the tide
   }
+}
+
+// Pick 1 of 3 currents. Every effect is real state: boat speed, Sari's
+// stall timer, or individually woken lanterns in the instanced field.
+function chooseTide(i) {
+  if (!state.tidePending) return;
+  state.tidePending = false;
+  state.tidePicks++;
+  if (i === 0) {
+    state.tideBoostLeft = 25;
+    state.tideBanner = 'ARUS DORONG — +45% SPEED FOR 25s';
+  } else if (i === 1) {
+    state.sariStallLeft = 18;
+    state.tideBanner = 'ARUS BALIK — JURAGAN SARI STALLED 18s';
+  } else {
+    const woke = world.lanterns.wakeNearest(state.boat.x, state.boat.z, 24);
+    state.tideBanner = `ARUS LENTERA — +${woke} LANTERNS WAKE AROUND YOU`;
+  }
+  hud.toast(state.tideBanner);
 }
 
 // The four contact-sheet viewpoints: fixed boat, camera and beacon state so
 // screenshots are honest renders of the same game at four real moments.
 const SHOT_PRESETS = {
-  1: { name: 'VISTA_PASAR', boat: [7, 44], heading: 0.10, speed: 5.5, sunLeft: 192,
-       lit: ['pasar'], camera: [18.5, 5.4, 57], look: [-3, 3.6, -14], time: 12.0 },
-  2: { name: 'BRIDGE_PASS', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 167,
-       lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0 },
+  1: { name: 'TIDE_CHOICE_COVER', boat: [7, 44], heading: 0.10, speed: 5.5, sunLeft: 228,
+       lit: ['pasar'], camera: [18.5, 4.4, 57], look: [-3, 5.6, -14], time: 12.0,
+       sari: [-4, 6], sariHeading: 0, sariLanterns: 152, tidePending: true, raceTime: 38 },
+  2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 196,
+       lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0,
+       sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
+       tideBanner: 'ARUS BALIK — JURAGAN SARI STALLED 18s', raceTime: 84 },
   3: { name: 'MANGROVE_BEACON', boat: [80, -60], heading: -Math.PI / 2 + 0.08, speed: 5.0,
-       sunLeft: 118, lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
-       look: [120, 4.0, -66], time: 33.0, roll: 0.044 },
-  4: { name: 'AERIAL_CANAL', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 42,
-       lit: [...ROUTE_ORDER], camera: [-58, 52, 104], look: [24, 2, -80], time: 47.0 },
+       sunLeft: 150, lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
+       look: [120, 4.0, -66], time: 33.0, roll: 0.044,
+       sari: [103, -63], sariHeading: -Math.PI / 2, sariLanterns: 171,
+       tideBanner: 'ARUS DORONG — +45% SPEED FOR 25s', raceTime: 129 },
+  4: { name: 'HARBOR_LIT_WIN', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 42,
+       lit: [...ROUTE_ORDER], camera: [-58, 52, 104], look: [24, 2, -80], time: 47.0,
+       sari: [26, -148], sariHeading: 0.4, sariLanterns: 203, raceTime: 187 },
 };
 
 function applyShotPreset(n) {
@@ -134,6 +169,13 @@ function applyShotPreset(n) {
   state.time = preset.time;
   state.sunLeft = preset.sunLeft ?? 240;
   state.lit.clear();
+  world.lanterns.clearBonus();
+  state.tidePending = !!preset.tidePending;
+  state.tideBanner = preset.tideBanner || '';
+  state.sariStallLeft = preset.sariStallLeft || 0;
+  state.sariLanterns = preset.sariLanterns ?? 118;
+  state.raceTime = preset.raceTime || 0;
+  if (preset.sari) { sari.pos.set(preset.sari[0], 0, preset.sari[1]); sari.heading = preset.sariHeading || 0; }
   for (const d of DISTRICTS) world.setBeaconLit(d.id, false);
   for (const id of preset.lit) lightBeacon(id, false);
   refreshRoute();
@@ -150,6 +192,9 @@ addEventListener('keydown', (e) => {
   audio.unlock();
   if (e.code === 'Space') { audio.bell(); e.preventDefault(); }
   if (e.code === 'KeyE') toggleAshore();
+  if (e.code === 'Digit7') chooseTide(0);
+  if (e.code === 'Digit8') chooseTide(1);
+  if (e.code === 'Digit9') chooseTide(2);
   const viewKeys = { Digit1: 'chase', Digit2: 'close', Digit3: 'tilt', Digit4: 'aerial' };
   if (viewKeys[e.code]) state.cameraMode = viewKeys[e.code];
 });
@@ -199,7 +244,7 @@ function updateBoat(dt) {
   const steer = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0)
               - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
   const surge = state.sunLeft > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1.55 : 1;
-  const maxSpeed = 15.5 * surge;
+  const maxSpeed = 15.5 * surge * (state.tideBoostLeft > 0 ? 1.45 : 1); // ARUS DORONG
   state.speed += thrust * 7.5 * dt;
   state.speed -= state.speed * 0.32 * dt;
   state.speed = Math.max(-5, Math.min(maxSpeed, state.speed));
@@ -264,6 +309,31 @@ function updateNpcs(dt, time) {
   }
 }
 
+function updateSari(dt, time) {
+  if (state.sariStallLeft > 0) {
+    state.sariStallLeft = Math.max(0, state.sariStallLeft - dt);
+  } else if (!SHOT) {
+    sari.t += sari.dir * dt * 0.045;
+    if (sari.t > 1 || sari.t < 0) {
+      sari.seg += sari.dir; sari.t = sari.dir > 0 ? 0 : 1;
+      if (sari.seg >= SARI_ROUTE.length - 1 || sari.seg < 0) {
+        sari.dir *= -1; sari.seg = Math.max(0, Math.min(SARI_ROUTE.length - 2, sari.seg));
+      }
+    }
+    const a = SARI_ROUTE[sari.seg], b = SARI_ROUTE[sari.seg + 1];
+    sari.pos.set(a[0] + (b[0] - a[0]) * sari.t, 0, a[1] + (b[1] - a[1]) * sari.t);
+    sari.heading = Math.atan2(-(b[0] - a[0]) * sari.dir, -(b[1] - a[1]) * sari.dir);
+    // Her chain grows while she sails; ARUS BALIK freezes it with her.
+    state.sariTimer += dt;
+    if (state.sariTimer > 1.7 && state.sariLanterns < world.lanternCount) {
+      state.sariTimer = 0; state.sariLanterns++;
+    }
+  }
+  sariBoat.position.set(sari.pos.x, Math.sin(time * 1.15 + 1) * 0.13, sari.pos.z);
+  sariBoat.rotation.set(Math.sin(time * 0.85) * 0.014, sari.heading,
+                        Math.sin(time * 1.05 + 2) * 0.022);
+}
+
 function updateCamera(dt) {
   if (state.cameraMode === 'shot') return;
   const focus = state.ashore ? state.walkerPos : state.boat;
@@ -291,7 +361,7 @@ addEventListener('resize', resize);
 resize();
 
 if (SHOT) applyShotPreset(SHOT);
-else { lightBeacon('pasar', false); refreshRoute(); }
+else { lightBeacon('pasar', false); refreshRoute(); state.tidePending = true; }
 
 let last = performance.now();
 let frames = 0;
@@ -313,10 +383,13 @@ function frame(now) {
   scene.fog.density = 0.0031 + night * 0.0022;
   scene.fog.color.setHex(0x2d243b).lerp(new THREE.Color(0x0d1226), night);
   if (!SHOT) {
+    if (state.lit.size < 5) state.raceTime += rawDt;
+    if (state.tideBoostLeft > 0) state.tideBoostLeft = Math.max(0, state.tideBoostLeft - rawDt);
     if (state.ashore) updateWalker(rawDt);
     else updateBoat(rawDt);
     updateCamera(rawDt);
   }
+  updateSari(SHOT ? 0 : rawDt, time);
   hero.group.position.set(state.boat.x,
     Math.sin(time * 1.25) * 0.13 + Math.sin(time * 0.7 + 2) * 0.07, state.boat.z);
   hero.group.rotation.set(
@@ -356,6 +429,13 @@ function frame(now) {
     sunLeft: state.sunLeft,
     time,
     shot: SHOT,
+    tidePending: state.tidePending,
+    tideBanner: state.tideBanner,
+    sariLanterns: state.sariLanterns,
+    sari: sari.pos,
+    houses: world.houseCount,
+    npcBoats: npcs.length,
+    raceClock: `${Math.floor(state.raceTime / 60)}:${String(Math.floor(state.raceTime % 60)).padStart(2, '0')}`,
   });
   renderer.render(scene, camera);
   frames++;
@@ -370,5 +450,7 @@ window.__senjaKelotok = {
   lanterns: world.lanternCount,
   npcBoats: npcs.length,
   beaconsLit: () => state.lit.size,
+  sariLanterns: () => state.sariLanterns,
+  tidePicks: () => state.tidePicks,
   lanternsLit: () => world.lanterns.litCount(),
 };
