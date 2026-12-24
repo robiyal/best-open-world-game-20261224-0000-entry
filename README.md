@@ -1,4 +1,4 @@
-# SENJA KELOTOK — 5 beacons, 5 districts, 1 floating river market
+# SENJA KELOTOK — 5 beacons, 5 districts, 245 lanterns, 1 floating river market
 
 [![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/robiyal/best-open-world-game-20261224-0000-entry/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
@@ -22,7 +22,12 @@ node serve.ts        # http://localhost:8080
 ```
 
 - **W A S D / arrow keys** — throttle and steer, with water inertia and yaw drift
-- **Shift** — surge boost · **Space** — ring the boat bell
+- **Shift** — surge boost (dies at nightfall) · **Space** — ring the boat bell
+- **The night front is coming**: a real 4:00 sun countdown (`SUN 3:12` on
+  the HUD) rolls a wall of night cloud in from the east, darkening sky,
+  fog and water as it crosses. Every beacon you light buys **+25 seconds
+  of dusk**; at `NIGHTFALL` the surge dies and only the lanterns guide you.
+  The giant HUD number is your live distance in metres to the next beacon
 - **E** — step ashore at a beacon pier and walk the market on foot; E again to reboard
 - **Drag mouse** — orbit the camera · **wheel** — zoom · **1–4** — chase / close / tilt / aerial views
 
@@ -33,9 +38,9 @@ node serve.ts        # http://localhost:8080
   mangrove cut), Jembatan Lonceng (three bell gates), Mercusuar Muara
   (striped lighthouse with a rotating beam, visible from spawn)
 - **5 beacons** to light, each waking its district's lantern chain in real time
-- **86 stilt houses**, market stalls, crates and barrels along the banks,
+- **89 stilt houses**, market stalls, crates and barrels along the banks,
   placed by one channel signed-distance field so nothing floats or clips
-- **231 hanging lanterns** in catenary strings, plus floating gold route
+- **245 hanging lanterns** in catenary strings, plus floating gold route
   lanterns on the water pointing to the next dark beacon
 - **8 NPC trade boats** drifting the canals with their own lanterns
 - **A carved wooden river map** in the corner: canals, beacon dots, the
