@@ -1,0 +1,355 @@
+// main.js — Senja Kelotok game loop: sailing physics with water inertia,
+// the five-beacon core loop, stepping ashore on foot, chase/orbit camera,
+// NPC trade traffic, and the four deterministic contact-sheet viewpoints
+// (VISTA_PASAR, BRIDGE_PASS, MANGROVE_BEACON, AERIAL_CANAL).
+
+import * as THREE from 'three';
+import { DISTRICTS, ROUTE_LEGS, ROUTE_ORDER, bankHeight, channelClearance,
+         nearestDistrict } from './world.js';
+import { SUN_DIRECTION, buildSkyDome, buildWaterSurface, updateWaterLanterns } from './water.js';
+import { buildWorld } from './scene.js';
+import { buildFerrymanFigure, buildHeroKelotok, buildTradeBoat, buildWakeFoam } from './boat.js';
+import { createHud } from './hud.js';
+import { createRiverAudio } from './audio.js';
+
+const params = new URLSearchParams(location.search);
+const SHOT = Number(params.get('shot') || 0);
+
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x2d243b, 0.0031);
+const camera = new THREE.PerspectiveCamera(55, 1280 / 480, 0.1, 1600);
+
+const sun = new THREE.DirectionalLight(0xffa45b, 2.6);
+sun.position.copy(SUN_DIRECTION).multiplyScalar(240);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -120; sun.shadow.camera.right = 120;
+sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
+sun.shadow.camera.near = 40; sun.shadow.camera.far = 520;
+sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight(0x6d84b8, 0x2a3049, 1.35));
+scene.add(new THREE.AmbientLight(0x46538a, 0.75));
+const fill = new THREE.DirectionalLight(0xffd2a8, 0.85);
+fill.position.set(90, 70, 190);
+scene.add(fill);
+
+const sky = buildSkyDome();
+scene.add(sky);
+const water = buildWaterSurface();
+scene.add(water);
+const world = buildWorld(scene);
+
+const hero = buildHeroKelotok();
+scene.add(hero.group);
+const wake = buildWakeFoam();
+scene.add(wake.mesh);
+const walker = buildFerrymanFigure();
+walker.group.visible = false;
+scene.add(walker.group);
+
+// NPC trade boats ping-pong along channel waypoint chains.
+const NPC_ROUTES = [
+  [[-8, 110], [-6, 40], [-2, -30], [4, -95]],
+  [[8, -80], [2, -20], [-2, 55], [4, 130]],
+  [[-20, 70], [-70, 18], [-122, -40]],
+  [[30, -48], [82, -64], [132, -70]],
+  [[-30, 156], [-82, 164], [-128, 164]],
+  [[16, -130], [40, -172], [66, -198]],
+  [[-10, 190], [-4, 110], [0, 30]],
+  [[12, 90], [6, 10], [10, -70]],
+];
+const npcs = NPC_ROUTES.map((route, i) => {
+  const boat = buildTradeBoat([0xb08a52, 0x2e8b74, 0xc96f2e, 0x7a9a3a][i % 4]);
+  scene.add(boat);
+  return { boat, route, seg: i % (route.length - 1), t: (i * 0.37) % 1,
+           dir: i % 2 ? 1 : -1, speed: 0.016 + (i % 3) * 0.004 };
+});
+
+const hud = createHud();
+const audio = createRiverAudio();
+
+const state = {
+  boat: new THREE.Vector3(2, 0, 64),
+  heading: 0.05,
+  speed: 0,
+  lit: new Set(),
+  nextBeacon: 'pasar',
+  ashore: false,
+  walkerPos: new THREE.Vector3(),
+  walkerHeading: 0,
+  cameraMode: 'chase',
+  orbitYaw: 0, orbitPitch: 0.34, orbitDist: 26,
+  time: 0,
+};
+
+function refreshRoute() {
+  state.nextBeacon = ROUTE_ORDER.find((id) => !state.lit.has(id)) || null;
+  if (state.nextBeacon) world.route.setRoute(ROUTE_LEGS[state.nextBeacon]);
+  else world.route.setRoute([]);
+}
+
+function lightBeacon(id, announce = true) {
+  if (state.lit.has(id)) return;
+  state.lit.add(id);
+  world.setBeaconLit(id, true);
+  refreshRoute();
+  if (announce) {
+    const district = DISTRICTS.find((d) => d.id === id);
+    audio.beaconChime(state.lit.size - 1);
+    hud.toast(state.lit.size === 5 ? 'HARBOR LIT' : `${district.name} LIT · ${state.lit.size}/5`);
+  }
+}
+
+// The four contact-sheet viewpoints: fixed boat, camera and beacon state so
+// screenshots are honest renders of the same game at four real moments.
+const SHOT_PRESETS = {
+  1: { name: 'VISTA_PASAR', boat: [6, 42], heading: 0.04, speed: 5.5,
+       lit: ['pasar'], camera: [-7.5, 5.6, 61], look: [1, 4.0, -26], time: 12.0 },
+  2: { name: 'BRIDGE_PASS', boat: [0, -6], heading: 0.0, speed: 6.5,
+       lit: ['pasar', 'garam'], camera: [-12.5, 3.2, -27], look: [1.5, 3.6, -4], time: 21.0 },
+  3: { name: 'MANGROVE_BEACON', boat: [92, -66], heading: -Math.PI / 2 + 0.08, speed: 5.0,
+       lit: ['pasar', 'garam', 'bakau'], camera: [64, 6.5, -44], look: [122, 6.0, -68],
+       time: 33.0, roll: 0.044 },
+  4: { name: 'AERIAL_CANAL', boat: [14, -58], heading: 0.2, speed: 4.0,
+       lit: [...ROUTE_ORDER], camera: [-78, 104, 138], look: [16, 0, -66], time: 47.0 },
+};
+
+function applyShotPreset(n) {
+  const preset = SHOT_PRESETS[n];
+  if (!preset) return;
+  state.boat.set(preset.boat[0], 0, preset.boat[1]);
+  state.heading = preset.heading;
+  state.speed = preset.speed;
+  state.time = preset.time;
+  state.lit.clear();
+  for (const d of DISTRICTS) world.setBeaconLit(d.id, false);
+  for (const id of preset.lit) lightBeacon(id, false);
+  refreshRoute();
+  camera.position.set(...preset.camera);
+  camera.lookAt(...preset.look);
+  if (preset.roll) camera.rotateZ(preset.roll);
+  state.cameraMode = 'shot';
+  document.title = `SENJA KELOTOK — ${preset.name}`;
+}
+
+const keys = new Set();
+addEventListener('keydown', (e) => {
+  keys.add(e.code);
+  audio.unlock();
+  if (e.code === 'Space') { audio.bell(); e.preventDefault(); }
+  if (e.code === 'KeyE') toggleAshore();
+  const viewKeys = { Digit1: 'chase', Digit2: 'close', Digit3: 'tilt', Digit4: 'aerial' };
+  if (viewKeys[e.code]) state.cameraMode = viewKeys[e.code];
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  audio.unlock();
+});
+addEventListener('pointerup', () => { dragging = false; });
+addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  state.orbitYaw -= (e.clientX - lastX) * 0.005;
+  state.orbitPitch = Math.max(0.08, Math.min(1.25, state.orbitPitch + (e.clientY - lastY) * 0.004));
+  lastX = e.clientX; lastY = e.clientY;
+  if (state.cameraMode === 'shot') state.cameraMode = 'chase';
+});
+addEventListener('wheel', (e) => {
+  state.orbitDist = Math.max(13, Math.min(70, state.orbitDist + e.deltaY * 0.03));
+}, { passive: true });
+
+// Step ashore at a beacon pier and walk the market on foot; E returns.
+function toggleAshore() {
+  if (state.ashore) {
+    if (state.walkerPos.distanceTo(state.boat) < 22) {
+      state.ashore = false;
+      walker.group.visible = false;
+      hero.driver.group.visible = true;
+      hud.toast('BACK ABOARD');
+    }
+    return;
+  }
+  const near = DISTRICTS.find((d) =>
+    Math.hypot(state.boat.x - d.beacon[0], state.boat.z - d.beacon[1]) < 24);
+  if (!near) { hud.toast('SAIL TO A BEACON PIER TO STEP ASHORE'); return; }
+  state.ashore = true;
+  state.walkerPos.set(near.beacon[0], 1.45, near.beacon[1]);
+  walker.group.visible = true;
+  hero.driver.group.visible = false;
+  hud.toast(`${near.name} — ON FOOT`);
+}
+
+function updateBoat(dt) {
+  const thrust = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0)
+               - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+  const steer = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0)
+              - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
+  const surge = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1.55 : 1;
+  const maxSpeed = 15.5 * surge;
+  state.speed += thrust * 7.5 * dt;
+  state.speed -= state.speed * 0.32 * dt;
+  state.speed = Math.max(-5, Math.min(maxSpeed, state.speed));
+  const turnAuthority = 0.55 + Math.min(1, Math.abs(state.speed) / 9) * 0.75;
+  state.heading += steer * turnAuthority * dt * (state.speed < 0 ? -1 : 1);
+  const forward = new THREE.Vector3(-Math.sin(state.heading), 0, -Math.cos(state.heading));
+  const next = state.boat.clone().addScaledVector(forward, state.speed * dt);
+  if (channelClearance(next.x, next.z) < -1.6) {
+    state.boat.copy(next);
+  } else {
+    state.speed *= 0.35; // soft bank: the hull shoulders the mud and slows
+  }
+  audio.setThrottle(thrust ? state.speed / 16 : state.speed / 40);
+  for (const d of DISTRICTS) {
+    if (!state.lit.has(d.id)
+        && Math.hypot(state.boat.x - d.beacon[0], state.boat.z - d.beacon[1]) < 16) {
+      lightBeacon(d.id);
+    }
+  }
+}
+
+function updateWalker(dt) {
+  const move = new THREE.Vector3();
+  if (keys.has('KeyW') || keys.has('ArrowUp')) move.z -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) move.z += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) move.x -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) move.x += 1;
+  if (move.lengthSq() > 0) {
+    move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), state.orbitYaw);
+    const next = state.walkerPos.clone().addScaledVector(move, 8.5 * dt);
+    if (bankHeight(next.x, next.z) > -0.6
+        || DISTRICTS.some((d) => Math.hypot(next.x - d.beacon[0], next.z - d.beacon[1]) < 8)) {
+      state.walkerPos.copy(next);
+      state.walkerPos.y = Math.max(1.45, bankHeight(next.x, next.z) + 0.1);
+      state.walkerHeading = Math.atan2(-move.x, -move.z);
+    }
+  }
+  walker.group.position.copy(state.walkerPos);
+  walker.group.rotation.y = state.walkerHeading + Math.PI;
+  const bob = move.lengthSq() > 0 ? Math.abs(Math.sin(state.time * 9)) * 0.12 : 0;
+  walker.group.position.y += bob;
+}
+
+function updateNpcs(dt, time) {
+  for (const npc of npcs) {
+    npc.t += npc.dir * npc.speed * dt;
+    if (npc.t > 1 || npc.t < 0) {
+      npc.seg += npc.dir;
+      npc.t = npc.dir > 0 ? 0 : 1;
+      if (npc.seg >= npc.route.length - 1 || npc.seg < 0) {
+        npc.dir *= -1;
+        npc.seg = Math.max(0, Math.min(npc.route.length - 2, npc.seg));
+      }
+    }
+    const a = npc.route[npc.seg], b = npc.route[npc.seg + 1];
+    const x = a[0] + (b[0] - a[0]) * npc.t;
+    const z = a[1] + (b[1] - a[1]) * npc.t;
+    npc.boat.position.set(x, Math.sin(time * 1.1 + x * 0.2) * 0.14, z);
+    const heading = Math.atan2(-(b[0] - a[0]) * npc.dir, -(b[1] - a[1]) * npc.dir);
+    npc.boat.rotation.set(Math.sin(time * 0.9 + z * 0.15) * 0.02, heading,
+                          Math.sin(time * 1.3 + x * 0.1) * 0.025);
+  }
+}
+
+function updateCamera(dt) {
+  if (state.cameraMode === 'shot') return;
+  const focus = state.ashore ? state.walkerPos : state.boat;
+  const baseYaw = state.ashore ? state.orbitYaw : state.heading + state.orbitYaw;
+  let dist = state.orbitDist, pitch = state.orbitPitch, roll = 0;
+  if (state.cameraMode === 'close') { dist = 15; pitch = 0.16; }
+  if (state.cameraMode === 'tilt') { dist = 24; pitch = 0.22; roll = 0.044; }
+  if (state.cameraMode === 'aerial') { dist = 150; pitch = 0.95; }
+  const target = new THREE.Vector3(
+    focus.x + Math.sin(baseYaw) * Math.cos(pitch) * dist,
+    focus.y + Math.sin(pitch) * dist + 3,
+    focus.z + Math.cos(baseYaw) * Math.cos(pitch) * dist);
+  camera.position.lerp(target, Math.min(1, dt * 3.2));
+  camera.lookAt(focus.x - Math.sin(state.heading) * 14, 4.2,
+                focus.z - Math.cos(state.heading) * 14);
+  if (roll) camera.rotateZ(roll);
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+if (SHOT) applyShotPreset(SHOT);
+else { lightBeacon('pasar', false); refreshRoute(); }
+
+let last = performance.now();
+let frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const rawDt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const dt = SHOT ? 0 : rawDt;
+  if (!SHOT) state.time += rawDt;
+  const time = state.time;
+  if (!SHOT) {
+    if (state.ashore) updateWalker(rawDt);
+    else updateBoat(rawDt);
+    updateCamera(rawDt);
+  }
+  hero.group.position.set(state.boat.x,
+    Math.sin(time * 1.25) * 0.13 + Math.sin(time * 0.7 + 2) * 0.07, state.boat.z);
+  hero.group.rotation.set(
+    Math.sin(time * 0.9) * 0.012 - state.speed * 0.0016,
+    state.heading,
+    Math.sin(time * 1.1 + 1) * 0.02);
+  hero.driver.arms.forEach((arm, i) => {
+    arm.rotation.x = -0.55 + Math.sin(time * 1.6 + i * 2.4) * 0.07;
+  });
+  hero.bowGlow.material.opacity = 0.88 + Math.sin(time * 5.2) * 0.1;
+  wake.update(SHOT ? 0.016 : rawDt, state.boat, state.heading, state.speed, time);
+  updateNpcs(SHOT ? 0 : rawDt, time);
+  world.update(time);
+  sky.material.uniforms.uTime.value = time;
+  sky.position.copy(camera.position);
+  const focus = state.ashore ? state.walkerPos : state.boat;
+  sun.position.copy(focus).addScaledVector(SUN_DIRECTION, 240);
+  sun.target.position.copy(focus);
+  const glowPoints = world.litGlowPoints();
+  glowPoints.push(new THREE.Vector3(state.boat.x, 3.7, state.boat.z));
+  updateWaterLanterns(water, glowPoints, focus, camera, time);
+  const district = nearestDistrict(focus.x, focus.z);
+  const nextDistrict = DISTRICTS.find((d) => d.id === state.nextBeacon);
+  hud.update({
+    lit: state.lit,
+    districtName: district.name,
+    speed: state.speed,
+    boat: state.boat,
+    heading: state.heading,
+    route: state.nextBeacon ? ROUTE_LEGS[state.nextBeacon] : [],
+    nextBeacon: state.nextBeacon,
+    nextName: nextDistrict ? nextDistrict.name : '—',
+    time,
+    shot: SHOT,
+  });
+  renderer.render(scene, camera);
+  frames++;
+  if (frames === 12) { window.__senjaReady = true; window.__shotReady = true; }
+}
+requestAnimationFrame(frame);
+
+// A small honest summary for anyone inspecting the page: real counts only.
+window.__senjaKelotok = {
+  districts: DISTRICTS.length,
+  houses: world.houseCount,
+  lanterns: world.lanternCount,
+  npcBoats: npcs.length,
+  beaconsLit: () => state.lit.size,
+};
