@@ -286,11 +286,12 @@ function buildLanternField(sink) {
   }));
   glow.name = 'lantern-glow-points';
   const lit = new Set();
+  const bonus = new Set(); // lanterns woken early by the ARUS LENTERA tide
   const dim = new THREE.Color(0x46587a), warm = new THREE.Color(0xff9a3c);
   const warm2 = new THREE.Color(0xff7d26);
   function refresh() {
     sink.forEach((l, i) => {
-      const on = lit.has(l.district) || lit.has('pasar') && l.district === 'pasar';
+      const on = lit.has(l.district) || bonus.has(i);
       const c = on ? [warm, warm2, new THREE.Color(0xffc95e), new THREE.Color(0xff8a5e),
                       new THREE.Color(0xff6e8a), new THREE.Color(0x6ed9c9)][i % 6] : dim;
       orbs.setColorAt(i, c);
@@ -304,12 +305,22 @@ function buildLanternField(sink) {
   return {
     group: (() => { const g = new THREE.Group(); g.add(orbs, glow); return g; })(),
     setDistrictLit(id, on) { on ? lit.add(id) : lit.delete(id); refresh(); },
+    // ARUS LENTERA: wake the n nearest still-dark lanterns around the boat.
+    wakeNearest(x, z, n) {
+      const dark = sink.map((l, i) => ({ i, d: (l.x - x) ** 2 + (l.z - z) ** 2 }))
+        .filter((e) => !lit.has(sink[e.i].district) && !bonus.has(e.i))
+        .sort((a, b) => a.d - b.d).slice(0, n);
+      dark.forEach((e) => bonus.add(e.i));
+      refresh();
+      return dark.length;
+    },
+    clearBonus() { bonus.clear(); refresh(); },
     litPoints() {
-      return sink.filter((l) => lit.has(l.district))
+      return sink.filter((l, i) => lit.has(l.district) || bonus.has(i))
         .map((l) => new THREE.Vector3(l.x, l.y, l.z));
     },
     count: n,
-    litCount() { return sink.filter((l) => lit.has(l.district)).length; },
+    litCount() { return sink.filter((l, i) => lit.has(l.district) || bonus.has(i)).length; },
   };
 }
 
