@@ -87,6 +87,7 @@ const state = {
   walkerPos: new THREE.Vector3(),
   walkerHeading: 0,
   cameraMode: 'chase',
+  sunLeft: 240, // seconds of dusk left; night front crosses as it dies
   orbitYaw: 0, orbitPitch: 0.34, orbitDist: 26,
   time: 0,
 };
@@ -103,6 +104,7 @@ function lightBeacon(id, announce = true) {
   world.setBeaconLit(id, true);
   refreshRoute();
   if (announce) {
+    state.sunLeft = Math.min(240, state.sunLeft + 25); // each beacon buys dusk
     const district = DISTRICTS.find((d) => d.id === id);
     audio.beaconChime(state.lit.size - 1);
     hud.toast(state.lit.size === 5 ? 'HARBOR LIT' : `${district.name} LIT · ${state.lit.size}/5`);
@@ -112,15 +114,15 @@ function lightBeacon(id, announce = true) {
 // The four contact-sheet viewpoints: fixed boat, camera and beacon state so
 // screenshots are honest renders of the same game at four real moments.
 const SHOT_PRESETS = {
-  1: { name: 'VISTA_PASAR', boat: [6, 42], heading: 0.04, speed: 5.5,
-       lit: ['pasar'], camera: [-4.5, 3.8, 57.5], look: [2.5, 3.6, -20], time: 12.0 },
-  2: { name: 'BRIDGE_PASS', boat: [0, -6], heading: 0.0, speed: 6.5,
-       lit: ['pasar', 'garam'], camera: [-9, 2.8, -21], look: [0.5, 3.2, -5], time: 21.0 },
+  1: { name: 'VISTA_PASAR', boat: [7, 44], heading: 0.10, speed: 5.5, sunLeft: 192,
+       lit: ['pasar'], camera: [18.5, 5.4, 57], look: [-3, 3.6, -14], time: 12.0 },
+  2: { name: 'BRIDGE_PASS', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 167,
+       lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0 },
   3: { name: 'MANGROVE_BEACON', boat: [80, -60], heading: -Math.PI / 2 + 0.08, speed: 5.0,
-       lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46], look: [120, 4.0, -66],
-       time: 33.0, roll: 0.044 },
-  4: { name: 'AERIAL_CANAL', boat: [14, -58], heading: 0.2, speed: 4.0,
-       lit: [...ROUTE_ORDER], camera: [-52, 58, 96], look: [20, 0, -70], time: 47.0 },
+       sunLeft: 118, lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
+       look: [120, 4.0, -66], time: 33.0, roll: 0.044 },
+  4: { name: 'AERIAL_CANAL', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 42,
+       lit: [...ROUTE_ORDER], camera: [-58, 52, 104], look: [24, 2, -80], time: 47.0 },
 };
 
 function applyShotPreset(n) {
@@ -130,6 +132,7 @@ function applyShotPreset(n) {
   state.heading = preset.heading;
   state.speed = preset.speed;
   state.time = preset.time;
+  state.sunLeft = preset.sunLeft ?? 240;
   state.lit.clear();
   for (const d of DISTRICTS) world.setBeaconLit(d.id, false);
   for (const id of preset.lit) lightBeacon(id, false);
@@ -195,7 +198,7 @@ function updateBoat(dt) {
                - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
   const steer = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0)
               - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
-  const surge = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1.55 : 1;
+  const surge = state.sunLeft > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 1.55 : 1;
   const maxSpeed = 15.5 * surge;
   state.speed += thrust * 7.5 * dt;
   state.speed -= state.speed * 0.32 * dt;
@@ -299,6 +302,16 @@ function frame(now) {
   const dt = SHOT ? 0 : rawDt;
   if (!SHOT) state.time += rawDt;
   const time = state.time;
+  if (!SHOT && state.lit.size < 5 && state.sunLeft > 0) {
+    state.sunLeft = Math.max(0, state.sunLeft - rawDt);
+    if (state.sunLeft === 0) hud.toast('NIGHTFALL — SURGE GONE, FOLLOW THE LANTERNS');
+  }
+  const rawNight = 1 - state.sunLeft / 240;
+  const night = state.lit.size === 5 ? rawNight * 0.42 : rawNight; // 245 lanterns push the dark back
+  sky.material.uniforms.uNight.value = night;
+  sun.intensity = 2.6 - night * 1.9;
+  scene.fog.density = 0.0031 + night * 0.0022;
+  scene.fog.color.setHex(0x2d243b).lerp(new THREE.Color(0x0d1226), night);
   if (!SHOT) {
     if (state.ashore) updateWalker(rawDt);
     else updateBoat(rawDt);
@@ -316,7 +329,7 @@ function frame(now) {
   hero.bowGlow.material.opacity = 0.72 + Math.sin(time * 5.2) * 0.08;
   wake.update(SHOT ? 0.016 : rawDt, state.boat, state.heading, state.speed, time);
   updateNpcs(SHOT ? 0 : rawDt, time);
-  world.update(time);
+  world.update(time, night);
   sky.material.uniforms.uTime.value = time;
   sky.position.copy(camera.position);
   const focus = state.ashore ? state.walkerPos : state.boat;
@@ -336,6 +349,11 @@ function frame(now) {
     route: state.nextBeacon ? ROUTE_LEGS[state.nextBeacon] : [],
     nextBeacon: state.nextBeacon,
     nextName: nextDistrict ? nextDistrict.name : '—',
+    nextDist: nextDistrict ? Math.round(Math.hypot(
+      state.boat.x - nextDistrict.beacon[0], state.boat.z - nextDistrict.beacon[1])) : 0,
+    lanternsLit: world.lanterns.litCount(),
+    lanternsTotal: world.lanternCount,
+    sunLeft: state.sunLeft,
     time,
     shot: SHOT,
   });
@@ -352,4 +370,5 @@ window.__senjaKelotok = {
   lanterns: world.lanternCount,
   npcBoats: npcs.length,
   beaconsLit: () => state.lit.size,
+  lanternsLit: () => world.lanterns.litCount(),
 };
