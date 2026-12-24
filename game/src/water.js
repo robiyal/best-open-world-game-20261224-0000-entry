@@ -19,24 +19,30 @@ const SKY_FRAGMENT = `
 varying vec3 vDir;
 uniform vec3 uSunDir;
 uniform float uTime;
+uniform float uNight;
 float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
 void main() {
   float h = clamp(vDir.y, -0.08, 1.0);
-  vec3 zenith  = vec3(0.055, 0.09, 0.22);
-  vec3 mid     = vec3(0.29, 0.17, 0.35);
-  vec3 horizon = vec3(0.92, 0.42, 0.22);
-  vec3 col = mix(horizon, mid, smoothstep(0.0, 0.24, h));
-  col = mix(col, zenith, smoothstep(0.18, 0.72, h));
   float sunAmount = max(dot(normalize(vec3(vDir.x, 0.0, vDir.z)),
                             normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-  col += vec3(1.0, 0.45, 0.16) * pow(sunAmount, 5.0) * exp(-max(h, 0.0) * 6.5) * 0.85;
+  vec3 zenith  = mix(vec3(0.055, 0.09, 0.22), vec3(0.012, 0.02, 0.07), uNight);
+  vec3 mid     = mix(vec3(0.29, 0.17, 0.35), vec3(0.07, 0.06, 0.17), uNight);
+  vec3 horizonWarm = mix(vec3(0.92, 0.42, 0.22), vec3(0.45, 0.16, 0.14), uNight);
+  vec3 horizonCool = mix(vec3(0.24, 0.22, 0.42), vec3(0.05, 0.06, 0.16), uNight);
+  vec3 horizon = mix(horizonCool, horizonWarm, pow(sunAmount, 2.2));
+  vec3 col = mix(horizon, mid, smoothstep(0.0, 0.24, h));
+  col = mix(col, zenith, smoothstep(0.18, 0.72, h));
+  // The night front: darkness eats the sky from the east, opposite the sun.
+  float east = clamp(dot(normalize(vec3(vDir.x, 0.0, vDir.z)), vec3(0.86, 0.0, 0.48)) * 0.5 + 0.5, 0.0, 1.0);
+  col = mix(col, vec3(0.015, 0.025, 0.08), uNight * smoothstep(0.35, 1.0, east) * 0.75);
+  col += vec3(1.0, 0.45, 0.16) * pow(sunAmount, 5.0) * exp(-max(h, 0.0) * 6.5) * 0.85 * (1.0 - uNight * 0.7);
   float disc = smoothstep(0.9993, 0.9997, dot(vDir, uSunDir));
-  col += vec3(1.0, 0.62, 0.30) * disc * 1.6;
+  col += vec3(1.0, 0.62, 0.30) * disc * 1.6 * (1.0 - uNight);
   float glow = pow(max(dot(vDir, uSunDir), 0.0), 90.0);
   col += vec3(1.0, 0.5, 0.22) * glow * 0.55;
   vec3 cell = floor(vDir * 220.0);
-  float star = step(0.997, hash(cell)) * smoothstep(0.25, 0.65, h);
-  col += vec3(0.85, 0.9, 1.0) * star * (0.35 + 0.3 * sin(uTime * 2.0 + hash(cell + 7.0) * 40.0));
+  float star = step(0.994 - uNight * 0.004, hash(cell)) * smoothstep(0.12, 0.55, h);
+  col += vec3(0.85, 0.9, 1.0) * star * (0.3 + uNight * 0.9 + 0.3 * sin(uTime * 2.0 + hash(cell + 7.0) * 40.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -47,6 +53,7 @@ export function buildSkyDome() {
     uniforms: {
       uSunDir: { value: SUN_DIRECTION },
       uTime: { value: 0 },
+      uNight: { value: 0 },
     },
     side: THREE.BackSide,
     depthWrite: false,
