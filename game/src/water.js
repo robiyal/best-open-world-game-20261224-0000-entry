@@ -25,10 +25,10 @@ void main() {
   float h = clamp(vDir.y, -0.08, 1.0);
   float sunAmount = max(dot(normalize(vec3(vDir.x, 0.0, vDir.z)),
                             normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-  vec3 zenith  = mix(vec3(0.055, 0.09, 0.22), vec3(0.012, 0.02, 0.07), uNight);
-  vec3 mid     = mix(vec3(0.29, 0.17, 0.35), vec3(0.07, 0.06, 0.17), uNight);
-  vec3 horizonWarm = mix(vec3(0.92, 0.42, 0.22), vec3(0.45, 0.16, 0.14), uNight);
-  vec3 horizonCool = mix(vec3(0.24, 0.22, 0.42), vec3(0.05, 0.06, 0.16), uNight);
+  vec3 zenith  = mix(vec3(0.21, 0.14, 0.31), vec3(0.012, 0.02, 0.07), uNight);
+  vec3 mid     = mix(vec3(0.35, 0.21, 0.41), vec3(0.07, 0.06, 0.17), uNight);
+  vec3 horizonWarm = mix(vec3(1.02, 0.55, 0.27), vec3(0.45, 0.16, 0.14), uNight);
+  vec3 horizonCool = mix(vec3(0.37, 0.25, 0.45), vec3(0.05, 0.06, 0.16), uNight);
   vec3 horizon = mix(horizonCool, horizonWarm, pow(sunAmount, 2.2));
   vec3 col = mix(horizon, mid, smoothstep(0.0, 0.24, h));
   col = mix(col, zenith, smoothstep(0.18, 0.72, h));
