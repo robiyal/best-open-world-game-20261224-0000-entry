@@ -52,10 +52,10 @@ export function buildFerrymanFigure() {
   sash.rotation.x = Math.PI / 2;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), skin);
   head.position.y = 2.12;
-  const caping = new THREE.Mesh(new THREE.ConeGeometry(1.02, 0.42, 18), standard(0xd9b878, 0.95));
-  caping.position.y = 2.42;
+  const caping = new THREE.Mesh(new THREE.ConeGeometry(1.24, 0.46, 18), standard(0xd9b878, 0.95));
+  caping.position.y = 2.44;
   caping.castShadow = true;
-  const capingRim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.045, 6, 24), standard(0xb08a4e));
+  const capingRim = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.05, 6, 24), standard(0xb08a4e));
   capingRim.position.y = 2.22;
   capingRim.rotation.x = Math.PI / 2;
   figure.add(legs, torso, sash, head, caping, capingRim);
@@ -78,6 +78,7 @@ export function buildFerrymanFigure() {
 export function buildHeroKelotok() {
   const boat = new THREE.Group();
   boat.name = 'hero-kelotok';
+  boat.scale.setScalar(1.12); // hero reads first at thumbnail size
   const hull = new THREE.Mesh(hullGeometry(11.5, 2.5), standard(0x4c2f1c, 0.82));
   hull.position.y = 0.55;
   hull.castShadow = true;
@@ -100,6 +101,7 @@ export function buildHeroKelotok() {
     boat.add(post);
   }
   const driver = buildFerrymanFigure();
+  driver.group.scale.setScalar(1.18);
   driver.group.position.set(0, 1.28, 3.55);
   driver.group.rotation.y = Math.PI;
   boat.add(driver.group);
@@ -123,7 +125,7 @@ export function buildHeroKelotok() {
   const lanternPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.5, 6), standard(0x3c2817));
   lanternPost.position.set(0, 2.3, -5.15);
   boat.add(lanternPost);
-  const bowOrb = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 11),
+  const bowOrb = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 11),
     new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
   bowOrb.position.set(0, 3.75, -5.15);
   bowOrb.scale.y = 1.18;
@@ -131,7 +133,7 @@ export function buildHeroKelotok() {
   const bowGlow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTexture(), transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, opacity: 0.95 }));
-  bowGlow.scale.setScalar(7.5);
+  bowGlow.scale.setScalar(7.0);
   bowGlow.position.copy(bowOrb.position);
   boat.add(bowGlow);
   const bowLight = new THREE.PointLight(0xffa95e, 60, 34, 1.9);
