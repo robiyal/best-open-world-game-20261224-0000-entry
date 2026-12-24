@@ -637,16 +637,54 @@ function buildBeaconDock(district) {
   glow.scale.setScalar(12.5);
   glow.position.copy(orb.position);
   group.add(glow);
-  // Sightline pillar: a tall shaft of district-coloured light over the
-  // NEXT dark beacon only — see it from across the river, then go there.
+  // Sightline column: lantern light breathing up through the dusk mist
+  // over the NEXT dark beacon only — see it from across the river, then go
+  // there. A fresnel-soft shader column (bright core, edges dissolving
+  // into fog, warm district tint) so it reads as beacon glow in wet air,
+  // never a hard futuristic beam.
+  const warm = new THREE.Color(district.hue).lerp(new THREE.Color(0xffa64d), 0.45);
+  const pillarMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, fog: false,
+    uniforms: {
+      uColor: { value: warm }, uOpacity: { value: 0 }, uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalMatrix * normal;
+        vView = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uOpacity; uniform float uTime;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+      void main() {
+        float facing = abs(dot(normalize(vNormal), normalize(vView)));
+        float core = pow(facing, 1.8);
+        float vertical = smoothstep(0.0, 0.22, vUv.y)
+          * (1.0 - smoothstep(0.45, 1.0, vUv.y));
+        float breathe = 0.88 + 0.12 * sin(uTime * 1.4 + vUv.y * 5.0);
+        float a = uOpacity * core * vertical * breathe;
+        gl_FragColor = vec4(uColor, a);
+      }`,
+  });
   const pillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.5, 3.2, 74, 12, 1, true),
-    new THREE.MeshBasicMaterial({ color: district.hue, transparent: true, opacity: 0,
-      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
-  pillar.position.set(x, 42, z);
+    new THREE.CylinderGeometry(3.6, 6.8, 68, 24, 1, true), pillarMat);
+  pillar.position.set(x, 40, z);
   pillar.name = `sightline-pillar-${district.id}`;
   group.add(pillar);
-  return { group, orbMat, glow, pillar, point: new THREE.Vector3(x, 7.0, z), pierY: 1.45 };
+  // Mist pool where the column meets the water — lantern haze, not a base plate.
+  const mistMat = new THREE.SpriteMaterial({
+    map: GLOW, color: warm, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: 0 });
+  const mist = new THREE.Sprite(mistMat);
+  mist.scale.set(26, 13, 1);
+  mist.position.set(x, 8.5, z);
+  group.add(mist);
+  return { group, orbMat, glow, pillar, mistMat, point: new THREE.Vector3(x, 7.0, z), pierY: 1.45 };
 }
 
 // Dusk cloud silhouettes and low mist sheets over the mangrove cut.
@@ -832,7 +870,10 @@ function buildDistrictSigns() {
       Math.atan2(-dx, -dz), accents[d.id], d.id === 'pasar' ? 1.15 : 1));
   }
   // Junction signs: the shortcut is discoverable in-world, not on the route.
-  group.add(buildSign('JALAN PINTAS GARAM', -13, 14, Math.PI, '#fff3d6', 0.9));
+  // The salt-cut sign stands on piles at the mouth of the cut, facing boats
+  // coming up the main canal — readable from the hero's sightline, with the
+  // branch itself opening behind it to the left.
+  group.add(buildSign('JALAN PINTAS GARAM', -12, 34, 0.85, '#fff3d6', 1.5));
   group.add(buildSign('HUTAN BAKAU', 16, -30, Math.PI, '#7dd9a0', 0.9));
   group.add(buildSign('JEMBATAN LONCENG', -16, 146, 0.5, '#ff5a3c', 0.9));
   return group;
@@ -943,10 +984,16 @@ function buildDistrictLife() {
     const hat = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.42, 12), standard(0xd9b878, 0.95));
     hat.position.y = 2.22;
     fig.add(body, head, hat);
-    fig.position.set(x, y, z);
+    // East-pier figures near the market mouth sit close to the cover
+    // camera; shrink and tuck them to the bank edge so they read as pier
+    // life, never as rivals to the hero kelotok.
+    const nearMouth = x > 18 && z > 38;
+    if (nearMouth) fig.scale.setScalar(0.72);
+    const fx = nearMouth ? x + 4.5 : x, fz = nearMouth ? z - 5 : z;
+    fig.position.set(fx, Math.max(bankHeight(fx, fz), 0.35), fz);
     fig.rotation.y = lifeRand() * Math.PI * 2;
     group.add(fig);
-    animated.figures.push({ fig, baseY: y, phase: lifeRand() * Math.PI * 2 });
+    animated.figures.push({ fig, baseY: fig.position.y, phase: lifeRand() * Math.PI * 2 });
   });
 
   // A bird flock crossing the dusk on its own schedule.
@@ -1051,8 +1098,11 @@ export function buildWorld(scene) {
       life.update(time);
       for (const b of beacons.values()) {
         const target = b.district.id === nextBeaconId && !b.lit
-          ? 0.20 + Math.sin(time * 2.2) * 0.07 : 0;
-        b.pillar.material.opacity += (target - b.pillar.material.opacity) * 0.12;
+          ? 0.42 + Math.sin(time * 1.4) * 0.07 : 0;
+        const u = b.pillar.material.uniforms;
+        u.uOpacity.value += (target - u.uOpacity.value) * 0.12;
+        u.uTime.value = time;
+        b.mistMat.opacity = u.uOpacity.value * 0.38;
       }
     },
   };
