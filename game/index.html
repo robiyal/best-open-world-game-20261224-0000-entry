@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENJA KELOTOK — Floating River Market</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#141b31;
+    font-family:Georgia,'Times New Roman',serif;color:#ffe9c4}
+  #game-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .pill{position:fixed;z-index:5;background:rgba(10,16,30,.62);
+    border:1px solid rgba(255,214,150,.34);border-radius:999px;
+    padding:6px 14px;font-size:15px;letter-spacing:.14em;white-space:nowrap;
+    text-shadow:0 1px 3px #000;backdrop-filter:blur(2px)}
+  #hud-beacons{top:14px;left:16px;font-weight:bold}
+  #hud-beacons .dot{color:#5d7296}
+  #hud-beacons .dot.lit{color:#ffc95e;text-shadow:0 0 8px #ff9a3c}
+  #hud-title{top:14px;left:50%;transform:translateX(-50%);font-size:17px;
+    letter-spacing:.34em;color:#ffd98f}
+  #hud-status{top:14px;right:16px;text-align:right}
+  #hud-task{bottom:16px;left:50%;transform:translateX(-50%);font-size:14px;
+    letter-spacing:.1em;color:#ffe2ae}
+  #map-board{position:fixed;z-index:5;left:16px;bottom:16px;width:172px;height:132px;
+    background:linear-gradient(160deg,#4a3220,#33220f 60%,#241708);
+    border:2px solid #6d4a26;border-radius:8px;padding:5px;
+    box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,214,150,.25)}
+  #map-board canvas{width:100%;height:100%;display:block;border-radius:4px}
+  #map-label{position:absolute;top:7px;left:11px;font-size:9px;letter-spacing:.28em;
+    color:rgba(255,226,174,.85);text-shadow:0 1px 2px #000;z-index:2}
+  #hint{position:fixed;z-index:5;right:16px;bottom:16px;font-size:12px;
+    letter-spacing:.08em;color:rgba(255,233,196,.82);text-align:right;
+    text-shadow:0 1px 3px #000;line-height:1.55}
+  #toast{position:fixed;z-index:6;left:50%;top:19%;transform:translateX(-50%);
+    font-size:30px;letter-spacing:.3em;color:#ffd98f;text-shadow:0 2px 14px #000,0 0 26px rgba(255,154,60,.55);
+    opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js"}}
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+<div class="pill" id="hud-beacons">BEACONS <span id="beacon-dots"></span> <span id="beacon-count">1/5</span> · <span id="district-name">PASAR UTAMA</span></div>
+<div class="pill" id="hud-title">SENJA KELOTOK</div>
+<div class="pill" id="hud-status"><span id="clock-label">DUSK</span> · <span id="speed-label">0 KTS</span></div>
+<div id="map-board"><div id="map-label">RIVER MAP</div><canvas id="map-canvas" width="344" height="264"></canvas></div>
+<div class="pill" id="hud-task">Light the 5 harbor beacons — follow the gold lantern route</div>
+<div id="hint">W A S D sail · Shift surge · Space bell<br>E step ashore · drag mouse to look · 1–4 views</div>
+<div id="toast"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
