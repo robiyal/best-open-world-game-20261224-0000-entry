@@ -103,6 +103,7 @@ const state = {
 
 function refreshRoute() {
   state.nextBeacon = ROUTE_ORDER.find((id) => !state.lit.has(id)) || null;
+  world.setNextBeacon(state.nextBeacon);
   if (state.nextBeacon) world.route.setRoute(ROUTE_LEGS[state.nextBeacon]);
   else world.route.setRoute([]);
 }
@@ -146,7 +147,7 @@ const SHOT_PRESETS = {
   1: { name: 'TIDE_CHOICE_COVER', boat: [7, 44], heading: 0.10, speed: 5.5, sunLeft: 228,
        lit: ['pasar'], camera: [20.0, 5.6, 60], look: [-4, 5.2, -16], time: 12.0,
        sari: [-4, 6], sariHeading: 0, sariLanterns: 152, tidePending: true, raceTime: 38 },
-  2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 196,
+  2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 158,
        lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0,
        sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
        tideBanner: 'ARUS BALIK — JURAGAN SARI STALLED 18s', raceTime: 84 },
