@@ -139,7 +139,8 @@ function buildStiltHouses(plots, lanternSink) {
     walls.setMatrixAt(i, dummy.matrix);
     walls.setColorAt(i, tmpColor.setHex(pick(WALL_PALETTE)));
     dummy.position.y = floorY + p.h;
-    dummy.scale.set(p.w * 1.18, 1.7 + rand() * 0.7, p.d * 1.2);
+    dummy.rotation.z = (rand() - 0.5) * 0.05;
+    dummy.scale.set(p.w * (1.1 + rand() * 0.22), 1.35 + rand() * 1.15, p.d * (1.12 + rand() * 0.2));
     dummy.updateMatrix();
     roofs.setMatrixAt(i, dummy.matrix);
     roofs.setColorAt(i, tmpColor.setHex(pick(ROOF_PALETTE)));
@@ -397,9 +398,9 @@ function buildVegetation() {
     const topX = p.x + Math.sin(lean) * h * 0.4, topY = p.y + h, topZ = p.z;
     for (let k = 0; k < 7; k++) {
       const a = (k / 7) * Math.PI * 2 + rand() * 0.4;
-      dummy.position.set(topX + Math.cos(a) * 1.7, topY + 0.55, topZ + Math.sin(a) * 1.7);
-      dummy.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15);
-      dummy.scale.set(0.55, 1, 1.6);
+      dummy.position.set(topX + Math.cos(a) * 1.7, topY + 0.55 + (rand() - 0.5) * 0.5, topZ + Math.sin(a) * 1.7);
+      dummy.rotation.set(Math.sin(a) * (0.95 + rand() * 0.45), 0, -Math.cos(a) * (0.95 + rand() * 0.45));
+      dummy.scale.set(0.45 + rand() * 0.3, 0.8 + rand() * 0.5, 1.3 + rand() * 0.7);
       dummy.updateMatrix();
       fronds.setMatrixAt(fi++, dummy.matrix);
     }
@@ -412,9 +413,9 @@ function buildVegetation() {
     dummy.updateMatrix();
     trunks.setMatrixAt(ti++, dummy.matrix);
     for (let k = 0; k < 2; k++) {
-      dummy.position.set(p.x + (rand() - 0.5) * 2.4, p.y + h + 1.2 + k * 1.3, p.z + (rand() - 0.5) * 2.4);
-      dummy.rotation.set(rand() * 0.6, rand() * Math.PI, rand() * 0.6);
-      dummy.scale.set(2.6 + rand() * 1.8, 1.7 + rand(), 2.6 + rand() * 1.8);
+      dummy.position.set(p.x + (rand() - 0.5) * 3.4, p.y + h + 1.0 + k * (1.0 + rand()), p.z + (rand() - 0.5) * 3.4);
+      dummy.rotation.set(rand() * 0.7, rand() * Math.PI, rand() * 0.7);
+      dummy.scale.set(2.2 + rand() * 2.4, 1.2 + rand() * 1.3, 2.2 + rand() * 2.4);
       dummy.updateMatrix();
       canopy.setMatrixAt(ci, dummy.matrix);
       canopy.setColorAt(ci, tmpColor.setHex(pick([0x1e4d3a, 0x265c40, 0x173f33])));
@@ -431,9 +432,9 @@ function buildVegetation() {
       roots.setMatrixAt(ri++, dummy.matrix);
     }
     for (let k = 0; k < 3; k++) {
-      dummy.position.set(p.x + (rand() - 0.5) * 3.6, p.y + 4.4 + rand() * 1.8, p.z + (rand() - 0.5) * 3.6);
-      dummy.rotation.set(rand() * 0.5, rand() * Math.PI, rand() * 0.5);
-      dummy.scale.set(2.3 + rand() * 1.5, 1.3 + rand() * 0.7, 2.3 + rand() * 1.5);
+      dummy.position.set(p.x + (rand() - 0.5) * 4.4, p.y + 4.0 + rand() * 2.4, p.z + (rand() - 0.5) * 4.4);
+      dummy.rotation.set(rand() * 0.65, rand() * Math.PI, rand() * 0.65);
+      dummy.scale.set(1.9 + rand() * 2.0, 1.0 + rand() * 1.0, 1.9 + rand() * 2.0);
       dummy.updateMatrix();
       canopy.setMatrixAt(ci, dummy.matrix);
       canopy.setColorAt(ci, tmpColor.setHex(pick([0x1d5c46, 0x27694c, 0x17493a])));
