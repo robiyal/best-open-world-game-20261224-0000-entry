@@ -65,6 +65,9 @@ void main() {
   vec3 cell = floor(vDir * 220.0);
   float star = step(0.994 - uNight * 0.004, hash(cell)) * smoothstep(0.12, 0.55, h);
   col += vec3(0.85, 0.9, 1.0) * star * (1.0 - uFlat * 0.85) * (0.3 + uNight * 0.9 + 0.3 * sin(uTime * 2.0 + hash(cell + 7.0) * 40.0));
+  // Cover viewpoint: upper sky settles to one calm indigo field —
+  // negative space the eye rests on, subjects below carry the frame.
+  col = mix(col, vec3(0.115, 0.085, 0.235), uFlat * smoothstep(0.06, 0.30, h) * 0.92);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
