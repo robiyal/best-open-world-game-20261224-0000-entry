@@ -23,6 +23,7 @@ export function createHud(onTide) {
   const hookBig = document.getElementById('hook-big');
   const hookSub = document.getElementById('hook-sub');
   const footerEl = document.getElementById('depth-footer');
+  const veilEl = document.getElementById('night-veil');
   cardsEl.querySelectorAll('.tide-card').forEach((card) => {
     card.addEventListener('click', () => onTide && onTide(Number(card.dataset.tide)));
   });
@@ -172,6 +173,11 @@ export function createHud(onTide) {
         hookBig.textContent = `BEHIND ${margin}`;
         hookSub.textContent = `JURAGAN SARI ${state.sariLanterns} · KITA ${state.lanternsLit}`;
       }
+      // Night veil: as the sun countdown dies the dark half closes over
+      // the miniature; five lit beacons push it back off the world.
+      const veil = litCount === 5 ? 0
+        : Math.max(0, Math.min(1, (150 - sun) / 130));
+      veilEl.style.opacity = veil.toFixed(3);
       speedEl.textContent = litCount === 5 && state.shot === 4
         ? '5/5 LIT' : `${Math.abs(Math.round(state.speed * 1.9))} KTS`;
       taskEl.textContent = litCount === 5
