@@ -144,12 +144,13 @@ function chooseTide(i) {
 // The four contact-sheet viewpoints: fixed boat, camera and beacon state so
 // screenshots are honest renders of the same game at four real moments.
 const SHOT_PRESETS = {
-  // Cover = the duel: hero kelotok giant in the left foreground, Juragan
-  // Sari's magenta boat racing ahead right, market canal, lantern route,
-  // lighthouse landmark and the BEHIND plaque locking the eye in 0.5s.
-  1: { name: 'DUEL_COVER', boat: [0, 60], heading: 0.06, speed: 5.5, sunLeft: 228,
-       lit: ['pasar'], camera: [12, 5, 76], look: [-2, 4, 36], time: 12.0,
-       sari: [8, 48], sariHeading: 0, sariLanterns: 152, tidePending: true, raceTime: 38 },
+  // Cover = the inverse hook: not a giant world to explore but a craft
+  // miniature being swallowed by night. Whole diorama on its teak table,
+  // five districts as colour zones, gold lantern route breaking at the
+  // dark half, hero small inside the world he has to save before dark.
+  1: { name: 'MINIATURE_NIGHT_COVER', boat: [14, 104], heading: 0.06, speed: 5.5, sunLeft: 58,
+       lit: ['pasar'], camera: [52, 46, 182], look: [-22, 6, -56], time: 12.0,
+       sari: [-38, 40], sariHeading: 0.8, sariLanterns: 152, tidePending: true, raceTime: 38 },
   2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 158,
        lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0,
        sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
@@ -189,8 +190,9 @@ function applyShotPreset(n) {
   state.cameraMode = 'shot';
   // Cover viewpoint only: lift exposure so the vista subject, route and
   // landmarks hold contrast at thumbnail size; other shots keep 1.30.
-  renderer.toneMappingExposure = n === 1 ? 1.48 : 1.30;
+  renderer.toneMappingExposure = n === 1 ? 1.85 : 1.30;
   sky.material.uniforms.uFlat.value = n === 1 ? 1 : 0;
+  world.setDiorama(n === 1);
   document.title = `SENJA KELOTOK — ${preset.name}`;
 }
 
@@ -350,6 +352,7 @@ function updateCamera(dt) {
   if (state.cameraMode === 'close') { dist = 15; pitch = 0.16; }
   if (state.cameraMode === 'tilt') { dist = 24; pitch = 0.22; roll = 0.044; }
   if (state.cameraMode === 'aerial') { dist = 150; pitch = 0.95; }
+  world.setDiorama(state.cameraMode === 'aerial');
   const target = new THREE.Vector3(
     focus.x + Math.sin(baseYaw) * Math.cos(pitch) * dist,
     focus.y + Math.sin(pitch) * dist + 3,
@@ -389,6 +392,12 @@ function frame(now) {
   sky.material.uniforms.uNight.value = night;
   sun.intensity = 2.6 - night * 1.9;
   scene.fog.density = 0.0031 + night * 0.0022;
+  // Diorama viewpoint: the whole miniature must read at once, so fog
+  // thins and the craft light lifts — the night veil carries the dark.
+  if (SHOT === 1 || state.cameraMode === 'aerial') {
+    scene.fog.density = 0.00035;
+    sun.intensity = 2.9;
+  }
   scene.fog.color.setHex(0x2d243b).lerp(new THREE.Color(0x0d1226), night);
   if (!SHOT) {
     if (state.lit.size < 5) state.raceTime += rawDt;
@@ -398,6 +407,11 @@ function frame(now) {
     updateCamera(rawDt);
   }
   updateSari(SHOT ? 0 : rawDt, time);
+  // In the diorama viewpoint the boats read as craft figurines on the
+  // miniature, so they stand larger against the tiny districts.
+  const figScale = (SHOT === 1 || state.cameraMode === 'aerial') ? 3.1 : 1;
+  hero.group.scale.setScalar(figScale);
+  sariBoat.scale.setScalar(figScale);
   hero.group.position.set(state.boat.x,
     Math.sin(time * 1.25) * 0.13 + Math.sin(time * 0.7 + 2) * 0.07, state.boat.z);
   hero.group.rotation.set(
