@@ -745,6 +745,11 @@ function buildRouteLanterns() {
     size: 5.2, map: GLOW, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, color: 0xffb95e, sizeAttenuation: true }));
   group.add(orbs, glow);
+  // Gold lifeline ribbon along the route: the strongest diagonal in the
+  // cover frame, guiding the eye hero -> beacon at the dark edge.
+  const ribbonMat = new THREE.MeshBasicMaterial({ color: 0xffc95e,
+    transparent: true, opacity: 0.92, depthWrite: false });
+  let ribbon = null;
   let bold = 1; // diorama viewpoint: route = thick gold lifeline, breaks at dark
   let points = [];
   function setRoute(waypoints) {
@@ -759,6 +764,15 @@ function buildRouteLanterns() {
       }
     }
     points = points.slice(0, 42);
+    if (ribbon) { group.remove(ribbon); ribbon.geometry.dispose(); ribbon = null; }
+    if (waypoints.length > 1) {
+      const curve = new THREE.CatmullRomCurve3(
+        waypoints.map(([x, z]) => new THREE.Vector3(x, 1.15, z)));
+      ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.34, 6), ribbonMat);
+      ribbon.name = 'gold-route-ribbon';
+      ribbon.visible = bold > 1;
+      group.add(ribbon);
+    }
     orbs.count = points.length;
     glowGeo.setDrawRange(0, points.length);
   }
@@ -777,7 +791,8 @@ function buildRouteLanterns() {
     glowGeo.attributes.position.needsUpdate = true;
   }
   return { group, setRoute, update,
-    setBold(on) { bold = on ? 3.4 : 1; glow.material.size = on ? 15 : 5.2; },
+    setBold(on) { bold = on ? 4.6 : 1; glow.material.size = on ? 20 : 5.2;
+      if (ribbon) ribbon.visible = !!on; },
     points: () => points.map(([x, z]) => new THREE.Vector3(x, 1, z)) };
 }
 
@@ -1138,15 +1153,21 @@ function buildDioramaTable() {
     ring.position.set(d.x, 5.8, d.z);
     group.add(ring);
   }
-  // Night-front silhouette towering over the lit half: no empty orange sky.
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x241a44 });
-  for (const [x, y, z, sx, sy] of [[-190, 78, -150, 150, 30], [-95, 92, -170, 130, 34],
-                                   [-10, 82, -185, 120, 28], [-150, 60, -120, 110, 22]]) {
-    const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), cloudMat);
-    cloud.scale.set(sx, sy, 26);
-    cloud.position.set(x, y, z);
-    group.add(cloud);
-  }
+  // Night wall: ONE clean indigo silhouette with a sharp diagonal edge
+  // towering over the lit half — the light/dark split reads as a single
+  // picture in half a second, not as textured cloud clutter.
+  const wallShape = new THREE.Shape();
+  wallShape.moveTo(-40, -10);
+  wallShape.lineTo(330, -10);
+  wallShape.lineTo(330, 190);
+  wallShape.lineTo(120, 150);
+  wallShape.lineTo(-40, 62);
+  wallShape.closePath();
+  const wall = new THREE.Mesh(new THREE.ShapeGeometry(wallShape),
+    new THREE.MeshBasicMaterial({ color: 0x12163a, fog: false }));
+  wall.name = 'night-wall-silhouette';
+  wall.position.set(0, 0, -215);
+  group.add(wall);
   group.visible = false;
   return group;
 }
@@ -1168,7 +1189,8 @@ export function buildWorld(scene) {
   scene.add(lighthouse);
   scene.add(buildAtmosphere());
   scene.add(buildLanternStrings(lanternSink));
-  scene.add(buildBunting());
+  const bunting = buildBunting();
+  scene.add(bunting);
   const nightFront = buildNightFront();
   scene.add(nightFront);
   const lanterns = buildLanternField(lanternSink);
@@ -1187,7 +1209,10 @@ export function buildWorld(scene) {
   let nextBeaconId = null;
   return {
     lanterns, beacons, route,
-    setDiorama(on) { diorama.visible = !!on; route.setBold(!!on); },
+    setDiorama(on) { diorama.visible = !!on; route.setBold(!!on);
+      // Background dressing steps back in the cover view so hero + Sari
+      // are the two largest elements after the consequence numbers.
+      bunting.material.color.setScalar(on ? 0.85 : 1); },
     setNextBeacon(id) { nextBeaconId = id; },
     houseCount: plots.length,
     lanternCount: lanterns.count,
