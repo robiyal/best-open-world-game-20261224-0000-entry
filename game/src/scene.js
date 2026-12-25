@@ -704,7 +704,7 @@ function buildAtmosphere() {
   const group = new THREE.Group();
   group.name = 'dusk-clouds-and-mangrove-mist';
   const cloudMats = [0x4a3560, 0x6b4258, 0x3c2f55].map((c) =>
-    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, fog: false }));
+    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, fog: false }));
   for (let i = 0; i < 16; i++) {
     const cloud = new THREE.Group();
     const mat = pick(cloudMats);
@@ -745,6 +745,7 @@ function buildRouteLanterns() {
     size: 5.2, map: GLOW, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, color: 0xffb95e, sizeAttenuation: true }));
   group.add(orbs, glow);
+  let bold = 1; // diorama viewpoint: route = thick gold lifeline, breaks at dark
   let points = [];
   function setRoute(waypoints) {
     points = [];
@@ -766,7 +767,7 @@ function buildRouteLanterns() {
       const y = 0.85 + Math.sin(time * 1.7 + i * 1.3) * 0.16;
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, 0, 0);
-      const pulse = 1 + Math.sin(time * 2.6 - i * 0.85) * 0.16;
+      const pulse = (1 + Math.sin(time * 2.6 - i * 0.85) * 0.16) * bold;
       dummy.scale.set(pulse, pulse * 1.18, pulse);
       dummy.updateMatrix();
       orbs.setMatrixAt(i, dummy.matrix);
@@ -775,7 +776,9 @@ function buildRouteLanterns() {
     orbs.instanceMatrix.needsUpdate = true;
     glowGeo.attributes.position.needsUpdate = true;
   }
-  return { group, setRoute, update, points: () => points.map(([x, z]) => new THREE.Vector3(x, 1, z)) };
+  return { group, setRoute, update,
+    setBold(on) { bold = on ? 3.4 : 1; glow.material.size = on ? 15 : 5.2; },
+    points: () => points.map(([x, z]) => new THREE.Vector3(x, 1, z)) };
 }
 
 
@@ -1101,6 +1104,49 @@ function buildDioramaTable() {
     leg.position.set(x, -66, z);
     group.add(leg);
   }
+  // Foreground table edge: the carved teak beam + brass trim the miniature
+  // sits behind, close enough to read at thumbnail size as proof of craft.
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(430, 13, 22), frameMat);
+  edge.position.set(-10, -3, 126);
+  group.add(edge);
+  const edgeTrim = new THREE.Mesh(new THREE.BoxGeometry(430, 3.2, 5), brassMat);
+  edgeTrim.position.set(-10, 4.6, 118);
+  group.add(edgeTrim);
+  for (const sx of [-218, 198]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(20, 30, 20), frameMat);
+    post.position.set(sx, 4, 126);
+    group.add(post);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 10), brassMat);
+    knob.position.set(sx, 22, 126);
+    group.add(knob);
+  }
+  // Five district colour zones glowing on the miniature ground, so the
+  // whole world reads as five territories in one frame.
+  const zoneColors = { pasar: 0xff8a2e, garam: 0xfff0c8, bakau: 0x2eff8a,
+                       lonceng: 0xff3b30, muara: 0x35c8ff };
+  for (const d of DISTRICTS) {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(46, 36),
+      new THREE.MeshBasicMaterial({ color: zoneColors[d.id], transparent: true,
+        opacity: 0.26, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(d.x, 5.5, d.z);
+    group.add(disc);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(43, 46.5, 36),
+      new THREE.MeshBasicMaterial({ color: zoneColors[d.id], transparent: true,
+        opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(d.x, 5.8, d.z);
+    group.add(ring);
+  }
+  // Night-front silhouette towering over the lit half: no empty orange sky.
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x141033 });
+  for (const [x, y, z, sx, sy] of [[-190, 62, -150, 150, 46], [-95, 78, -170, 130, 54],
+                                   [-10, 66, -185, 120, 44], [-150, 44, -120, 110, 34]]) {
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), cloudMat);
+    cloud.scale.set(sx, sy, 26);
+    cloud.position.set(x, y, z);
+    group.add(cloud);
+  }
   group.visible = false;
   return group;
 }
@@ -1141,7 +1187,7 @@ export function buildWorld(scene) {
   let nextBeaconId = null;
   return {
     lanterns, beacons, route,
-    setDiorama(on) { diorama.visible = !!on; },
+    setDiorama(on) { diorama.visible = !!on; route.setBold(!!on); },
     setNextBeacon(id) { nextBeaconId = id; },
     houseCount: plots.length,
     lanternCount: lanterns.count,
