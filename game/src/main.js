@@ -187,6 +187,10 @@ function applyShotPreset(n) {
   camera.lookAt(...preset.look);
   if (preset.roll) camera.rotateZ(preset.roll);
   state.cameraMode = 'shot';
+  // Cover viewpoint only: lift exposure so the vista subject, route and
+  // landmarks hold contrast at thumbnail size; other shots keep 1.30.
+  renderer.toneMappingExposure = n === 1 ? 1.34 : 1.30;
+  sky.material.uniforms.uFlat.value = n === 1 ? 1 : 0;
   document.title = `SENJA KELOTOK — ${preset.name}`;
 }
 
