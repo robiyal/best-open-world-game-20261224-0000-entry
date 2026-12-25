@@ -181,7 +181,7 @@ export function createHud(onTide) {
       // push it back off the world either way.
       const diorama = state.shot === 1 || state.cameraMode === 'aerial';
       const veil = litCount === 5 ? 0
-        : diorama ? ((5 - litCount) / 5) * 1.0
+        : diorama ? ((5 - litCount) / 5) * 0.5
         : Math.max(0, Math.min(1, (150 - sun) / 130));
       veilEl.style.opacity = veil.toFixed(3);
       // The carved river map rises only for the diorama/aerial view,
