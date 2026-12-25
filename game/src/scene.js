@@ -7,6 +7,9 @@
 import * as THREE from 'three';
 import { CHANNELS, DISTRICTS, bankHeight, channelClearance, nearestDistrict,
          seededRandom, smoothstep, valueNoise } from './world.js';
+import { craftTextures } from './craft.js';
+
+const CRAFT = typeof document !== 'undefined' ? craftTextures() : null;
 
 const rand = seededRandom(20261224);
 const pick = (arr) => arr[Math.floor(rand() * arr.length) % arr.length];
@@ -45,6 +48,8 @@ function roofPrismGeometry() {
   ];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(
+    [0,0, 1,0, 0.5,1, 1,1, 0,1, 0.5,0], 2));
   geo.setIndex(faces);
   geo.computeVertexNormals();
   return geo;
@@ -128,10 +133,13 @@ function buildStiltHouses(plots, lanternSink) {
   const group = new THREE.Group();
   group.name = 'stilt-houses';
   const n = plots.length;
-  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), standard(0xffffff), n);
-  const roofs = new THREE.InstancedMesh(roofPrismGeometry(), standard(0xffffff, 0.88), n);
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.anyaman, roughness: 0.95 }), n);
+  const roofs = new THREE.InstancedMesh(roofPrismGeometry(),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.anyamanFine, roughness: 0.92 }), n);
   const stilts = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.16, 0.2, 1, 5), standard(0x4a3421), n * 4);
+    new THREE.CylinderGeometry(0.16, 0.2, 1, 5),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a44, map: CRAFT.jati, roughness: 0.95 }), n * 4);
   const windows = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.85, 1.05),
     new THREE.MeshBasicMaterial({ color: 0xffc06a }), n * 2);
   walls.castShadow = roofs.castShadow = true;
@@ -188,10 +196,13 @@ function buildMarketDressing(lanternSink) {
   const group = new THREE.Group();
   group.name = 'market-stalls-and-crates';
   const crateColors = [0xc96f2e, 0x2e8b74, 0xd9a441, 0xa83e32, 0x3f6ea5, 0x7a9a3a, 0xc23a7a, 0x2e9ab0, 0xe06a3a, 0x6a4ac2];
-  const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), standard(0xffffff), 130);
+  const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.jati, roughness: 0.92 }), 130);
   const barrels = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.55, 0.62, 1.25, 9), standard(0x6d4a2a), 60);
-  const canopies = new THREE.InstancedMesh(roofPrismGeometry(), standard(0xffffff, 0.85), 26);
+    new THREE.CylinderGeometry(0.55, 0.62, 1.25, 9),
+    new THREE.MeshStandardMaterial({ color: 0xa87c4e, map: CRAFT.jatiLong, roughness: 0.92 }), 60);
+  const canopies = new THREE.InstancedMesh(roofPrismGeometry(),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.batik, roughness: 0.9 }), 26);
   let ci = 0, bi = 0, ki = 0;
   for (let z = 96; z > -84 && ki < 26; z -= 7.5) {
     for (const side of [-1, 1]) {
@@ -273,7 +284,7 @@ function buildLanternField(sink) {
   const n = sink.length;
   const orbs = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    new THREE.MeshBasicMaterial({ color: 0xffffff, map: CRAFT.kertasMinyak }), n);
   orbs.name = 'district-lantern-chains';
   const glowPos = new Float32Array(n * 3);
   const glowCol = new Float32Array(n * 3);
@@ -336,7 +347,8 @@ function buildLanternField(sink) {
 function buildArchedBridge(lanternSink) {
   const group = new THREE.Group();
   group.name = 'arched-bamboo-bridge';
-  const wood = standard(0x7a5230), darkWood = standard(0x54371e);
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb08254, map: CRAFT.jatiLong, roughness: 0.92 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x7d5a38, map: CRAFT.jati, roughness: 0.95 });
   const span = 27, peak = 11.5, zc = -10;
   const deckY = (x) => 2.2 + peak * (1 - (x / span) ** 2);
   for (let x = -span; x <= span; x += 2.2) {
@@ -626,7 +638,7 @@ function buildBeaconDock(district) {
     new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.4, metalness: 0.6 }));
   ring.position.set(x, 7.0, z);
   group.add(ring);
-  const orbMat = new THREE.MeshBasicMaterial({ color: 0x46587a });
+  const orbMat = new THREE.MeshBasicMaterial({ color: 0x46587a, map: CRAFT.kertasMinyak });
   const orb = new THREE.Mesh(new THREE.SphereGeometry(1.35, 18, 14), orbMat);
   orb.position.set(x, 7.0, z);
   orb.scale.y = 1.16;
@@ -692,7 +704,7 @@ function buildAtmosphere() {
   const group = new THREE.Group();
   group.name = 'dusk-clouds-and-mangrove-mist';
   const cloudMats = [0x4a3560, 0x6b4258, 0x3c2f55].map((c) =>
-    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.82, fog: false }));
+    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, fog: false }));
   for (let i = 0; i < 16; i++) {
     const cloud = new THREE.Group();
     const mat = pick(cloudMats);
@@ -725,7 +737,7 @@ function buildRouteLanterns() {
   const group = new THREE.Group();
   group.name = 'gold-route-lanterns';
   const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.38, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffa63e }), 42);
+    new THREE.MeshBasicMaterial({ color: 0xffa63e, map: CRAFT.kertasMinyak }), 42);
   const glowPos = new Float32Array(42 * 3);
   const glowGeo = new THREE.BufferGeometry();
   glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
@@ -773,6 +785,7 @@ function buildBunting() {
   const flagGeo = new THREE.BufferGeometry();
   flagGeo.setAttribute('position', new THREE.Float32BufferAttribute(
     [-0.55, 0, 0, 0.55, 0, 0, 0, -1.25, 0], 3));
+  flagGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0.5, 0], 2));
   flagGeo.computeVertexNormals();
   const hues = [0xd94f3d, 0xe09a2e, 0x2e9ab0, 0x3d9a5a, 0xc23a7a, 0x6a4ac2,
                 0xf2d13d, 0x2e6ee0, 0xe06a3a, 0x1abc9c, 0xf27bb5, 0x8ac23a];
@@ -781,7 +794,7 @@ function buildBunting() {
   rows.push([-66, 2, -34, 48, 10.6], [30, -40, 70, -80, 10.2], [-74, 144, -40, 182, 10.6]);
   const per = 17, total = rows.length * per;
   const flags = new THREE.InstancedMesh(flagGeo,
-    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), total);
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: CRAFT.batik }), total);
   flags.name = 'festival-bunting-flags';
   let fi = 0;
   for (const [ax, az, bx, bz, h] of rows) {
@@ -830,8 +843,27 @@ function signTexture(text, accent) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 96;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#3d2817'; ctx.fillRect(0, 0, 512, 96);
-  ctx.strokeStyle = accent; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 84);
+  ctx.fillStyle = '#4a2f18'; ctx.fillRect(0, 0, 512, 96);
+  for (let plank = 0; plank < 3; plank++) {
+    ctx.fillStyle = plank % 2 ? 'rgba(255,214,150,0.07)' : 'rgba(0,0,0,0.12)';
+    ctx.fillRect(0, plank * 32, 512, 32);
+  }
+  ctx.fillStyle = 'rgba(20,12,6,0.65)';
+  ctx.fillRect(0, 30, 512, 3); ctx.fillRect(0, 62, 512, 3);
+  // Batik kawung strips along both long edges of the carved board.
+  for (const stripY of [10, 86]) {
+    for (let x = 18; x < 512; x += 34) {
+      ctx.save(); ctx.translate(x, stripY); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = accent; ctx.globalAlpha = 0.85;
+      ctx.fillRect(-6, -6, 12, 12); ctx.restore(); ctx.globalAlpha = 1;
+    }
+  }
+  ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 7; ctx.strokeRect(5, 5, 502, 86);
+  ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.strokeRect(13, 13, 486, 70);
+  ctx.fillStyle = '#e8c87e';
+  for (const [cx, cy] of [[16, 16], [496, 16], [16, 80], [496, 80]]) {
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.font = 'bold 44px Georgia, serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffe9c4';
