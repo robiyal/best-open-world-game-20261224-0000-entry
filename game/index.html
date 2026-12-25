@@ -22,9 +22,9 @@
   #hud-status{top:12px;right:14px;text-align:right}
   #hud-task{top:52px;left:50%;transform:translateX(-50%);font-size:13px;
     letter-spacing:.1em;color:#ffe2ae}
-  #tide-cards{position:fixed;z-index:6;left:50%;bottom:34px;transform:translateX(-50%);
+  #tide-cards{position:fixed;z-index:6;left:50%;bottom:16px;transform:translateX(-50%);
     display:none;gap:10px}
-  .tide-card{width:182px;padding:6px 10px 7px;border-radius:14px;cursor:pointer;
+  .tide-card{width:158px;padding:4px 8px 5px;border-radius:14px;cursor:pointer;
     background:
       radial-gradient(circle at 10px 9px,rgba(201,162,74,.95) 2.6px,transparent 3.4px),
       radial-gradient(circle at calc(100% - 10px) 9px,rgba(201,162,74,.95) 2.6px,transparent 3.4px),
@@ -38,8 +38,8 @@
       radial-gradient(circle at calc(100% - 10px) 9px,rgba(255,179,212,.95) 2.6px,transparent 3.4px),
       repeating-linear-gradient(45deg,rgba(255,95,168,.5) 0 7px,transparent 7px 14px) top/100% 9px no-repeat,
       linear-gradient(rgba(72,18,44,.94),rgba(72,18,44,.94))}
-  .tide-card .name{font-size:18px;font-weight:bold;letter-spacing:.06em;color:#ffd98f;line-height:1.15}
-  .tide-card .fx{font-size:14.5px;font-weight:bold;color:#fff3d6;line-height:1.25}
+  .tide-card .name{font-size:14.5px;font-weight:bold;letter-spacing:.06em;color:#ffd98f;line-height:1.15}
+  .tide-card .fx{font-size:12.5px;font-weight:bold;color:#fff3d6;line-height:1.25}
   .tide-card.rival{border-color:rgba(255,95,168,.75)}
   .tide-card.rival .name{color:#ff8fbf}
   #tide-banner{position:fixed;z-index:6;left:50%;bottom:36px;transform:translateX(-50%);
@@ -80,8 +80,8 @@
      driven by the real sun countdown in hud.js. Darkness eats the world
      from one side; the lit half fights back in gold. */
   #night-veil{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;
-    background:linear-gradient(112deg,transparent 30%,rgba(8,10,30,.55) 50%,
-      rgba(5,7,22,.92) 68%,rgba(4,6,18,.97) 100%)}
+    background:linear-gradient(112deg,transparent 34%,rgba(8,10,30,.55) 52%,
+      rgba(5,7,22,.90) 70%,rgba(4,6,18,.96) 100%)}
   #toast{position:fixed;z-index:6;left:50%;top:19%;transform:translateX(-50%);
     font-size:30px;letter-spacing:.3em;color:#ffd98f;text-shadow:0 2px 14px #000,0 0 26px rgba(255,154,60,.55);
     opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
@@ -95,7 +95,7 @@
 <div id="night-veil"></div>
 <div class="pill" id="hud-beacons">BEACONS <span id="beacon-dots"></span> <span id="beacon-count">1/5</span> · <span id="district-name">PASAR UTAMA</span></div>
 <div class="pill" id="hud-title">SENJA KELOTOK</div>
-<div class="pill" id="hud-status"><span id="clock-label">DUSK</span> · <span id="speed-label">0 KTS</span></div>
+<div class="pill" id="hud-status"><span id="clock-label">DUSK</span><span id="speed-wrap"> · <span id="speed-label">0 KTS</span></span></div>
 <div id="map-board"><div id="map-label">RIVER MAP</div><canvas id="map-canvas" width="344" height="264"></canvas></div>
 <div class="pill" id="hud-task">Every beacon you light, you turn the tide — pick 1 of 3 currents</div>
 <div id="tide-cards">
