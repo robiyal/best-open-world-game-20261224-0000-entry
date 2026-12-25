@@ -76,8 +76,22 @@ export function buildFerrymanFigure() {
     figure.add(arm);
     arms.push(arm);
   }
+  // Hand lantern: raised toward the night wall in the cover viewpoint —
+  // one ferryman holding light against the dark, our signature gesture.
+  const handLantern = new THREE.Group();
+  const handOrb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 9),
+    new THREE.MeshBasicMaterial({ color: 0xffd98f, map: CRAFT.kertasMinyak }));
+  handOrb.scale.y = 1.18;
+  const handGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTexture(), transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: 0.95 }));
+  handGlow.scale.setScalar(3.4);
+  handLantern.add(handOrb, handGlow);
+  handLantern.position.set(0, -1.02, 0);
+  handLantern.visible = false;
+  arms[1].add(handLantern);
   figure.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { group: figure, arms, caping };
+  return { group: figure, arms, caping, handLantern };
 }
 
 export function buildHeroKelotok() {
