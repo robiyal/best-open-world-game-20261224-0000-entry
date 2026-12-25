@@ -148,9 +148,9 @@ const SHOT_PRESETS = {
   // miniature being swallowed by night. Whole diorama on its teak table,
   // five districts as colour zones, gold lantern route breaking at the
   // dark half, hero small inside the world he has to save before dark.
-  1: { name: 'MINIATURE_NIGHT_COVER', boat: [4, 100], heading: 0.06, speed: 5.5, sunLeft: 228, // SUN 3:48 — dusk sequence runs backwards across panels
-       lit: ['pasar'], camera: [48, 31, 152], look: [-22, 2, -42], time: 12.0,
-       sari: [-8, 14], sariHeading: 0.8, sariLanterns: 152, tidePending: true, raceTime: 38 },
+  1: { name: 'MINIATURE_NIGHT_COVER', boat: [4, 58], heading: 0.06, speed: 5.5, sunLeft: 228, // SUN 3:48 — dusk sequence runs backwards across panels
+       lit: ['pasar'], camera: [18, 5, 84], look: [-8, 19, 28], time: 12.0,
+       sari: [12, 40], sariHeading: 0.3, sariLanterns: 152, tidePending: true, raceTime: 38 },
   2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 158,
        lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0,
        sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
@@ -413,8 +413,8 @@ function frame(now) {
   const dioramaView = SHOT === 1 || state.cameraMode === 'aerial';
   // Hero is the giant guardian of the miniature: biggest anchor after the
   // light/dark split. Sari reads as a presence, not only her name banner.
-  hero.group.scale.setScalar(dioramaView ? 4.6 : 1);
-  sariBoat.scale.setScalar(dioramaView ? 4.4 : 1);
+  hero.group.scale.setScalar(dioramaView ? 1.9 : 1);
+  sariBoat.scale.setScalar(dioramaView ? 1.8 : 1);
   hero.group.position.set(state.boat.x,
     Math.sin(time * 1.25) * 0.13 + Math.sin(time * 0.7 + 2) * 0.07, state.boat.z);
   hero.group.rotation.set(
