@@ -1139,7 +1139,7 @@ function buildDioramaTable() {
     group.add(ring);
   }
   // Night-front silhouette towering over the lit half: no empty orange sky.
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x141033 });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0x241a44 });
   for (const [x, y, z, sx, sy] of [[-190, 62, -150, 150, 46], [-95, 78, -170, 130, 54],
                                    [-10, 66, -185, 120, 44], [-150, 44, -120, 110, 34]]) {
     const cloud = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), cloudMat);
