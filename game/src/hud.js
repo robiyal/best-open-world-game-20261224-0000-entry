@@ -19,6 +19,9 @@ export function createHud(onTide) {
   const toastEl = document.getElementById('toast');
   const cardsEl = document.getElementById('tide-cards');
   const bannerEl = document.getElementById('tide-banner');
+  const hookEl = document.getElementById('hook-plaque');
+  const hookBig = document.getElementById('hook-big');
+  const hookSub = document.getElementById('hook-sub');
   const footerEl = document.getElementById('depth-footer');
   cardsEl.querySelectorAll('.tide-card').forEach((card) => {
     card.addEventListener('click', () => onTide && onTide(Number(card.dataset.tide)));
@@ -160,6 +163,14 @@ export function createHud(onTide) {
         ? `HARBOR LIT · SARI ${state.sariLanterns} · MARGIN ${margin >= 0 ? '+' : ''}${margin} · ${state.raceClock}`
         : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · ${margin >= 0 ? 'AHEAD +' + margin : 'BEHIND ' + margin}`;
       posterLabel.style.color = margin >= 0 ? '#ffe9c4' : '#ff8fbf';
+      // The consequence plaque: while Juragan Sari leads, the deficit is
+      // the biggest type on screen — the race state, not decoration.
+      const behind = margin < 0 && litCount < 5;
+      hookEl.style.display = behind ? 'block' : 'none';
+      if (behind) {
+        hookBig.textContent = `BEHIND ${margin}`;
+        hookSub.textContent = `JURAGAN SARI ${state.sariLanterns} · KITA ${state.lanternsLit}`;
+      }
       speedEl.textContent = litCount === 5 && state.shot === 4
         ? '5/5 LIT' : `${Math.abs(Math.round(state.speed * 1.9))} KTS`;
       taskEl.textContent = litCount === 5
