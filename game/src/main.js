@@ -148,7 +148,7 @@ const SHOT_PRESETS = {
   // miniature being swallowed by night. Whole diorama on its teak table,
   // five districts as colour zones, gold lantern route breaking at the
   // dark half, hero small inside the world he has to save before dark.
-  1: { name: 'MINIATURE_NIGHT_COVER', boat: [4, 100], heading: 0.06, speed: 5.5, sunLeft: 58,
+  1: { name: 'MINIATURE_NIGHT_COVER', boat: [4, 100], heading: 0.06, speed: 5.5, sunLeft: 228, // SUN 3:48 — dusk sequence runs backwards across panels
        lit: ['pasar'], camera: [48, 31, 152], look: [-22, 2, -42], time: 12.0,
        sari: [-8, 14], sariHeading: 0.8, sariLanterns: 152, tidePending: true, raceTime: 38 },
   2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 158,
@@ -156,11 +156,12 @@ const SHOT_PRESETS = {
        sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
        tideBanner: 'ARUS BALIK — JURAGAN SARI STALLED 18s', raceTime: 84 },
   3: { name: 'MANGROVE_BEACON', boat: [80, -60], heading: -Math.PI / 2 + 0.08, speed: 5.0,
-       sunLeft: 150, lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
+       sunLeft: 110, // SUN 1:50
+       lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
        look: [120, 4.0, -66], time: 33.0, roll: 0.044,
        sari: [103, -63], sariHeading: -Math.PI / 2, sariLanterns: 171,
        tideBanner: 'ARUS DORONG — +45% SPEED FOR 25s', raceTime: 129 },
-  4: { name: 'HARBOR_LIT_WIN', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 42,
+  4: { name: 'HARBOR_LIT_WIN', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 0, // SUN 0:00 — harbor lit as night closes
        lit: [...ROUTE_ORDER], camera: [-58, 52, 104], look: [24, 2, -80], time: 47.0,
        sari: [26, -148], sariHeading: 0.4, sariLanterns: 203, raceTime: 187 },
 };
@@ -190,7 +191,7 @@ function applyShotPreset(n) {
   state.cameraMode = 'shot';
   // Cover viewpoint only: lift exposure so the vista subject, route and
   // landmarks hold contrast at thumbnail size; other shots keep 1.30.
-  renderer.toneMappingExposure = n === 1 ? 1.85 : 1.30;
+  renderer.toneMappingExposure = n === 1 ? 1.86 : n === 3 ? 1.44 : 1.30; // mangrove horizon lifted
   sky.material.uniforms.uFlat.value = n === 1 ? 1 : 0;
   world.setDiorama(n === 1);
   document.title = `SENJA KELOTOK — ${preset.name}`;
@@ -453,6 +454,7 @@ function frame(now) {
     sunLeft: state.sunLeft,
     time,
     shot: SHOT,
+    cameraMode: state.cameraMode,
     tidePending: state.tidePending,
     tideBanner: state.tideBanner,
     sariLanterns: state.sariLanterns,
