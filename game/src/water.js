@@ -28,10 +28,10 @@ void main() {
   float h = clamp(vDir.y, -0.08, 1.0);
   float sunAmount = max(dot(normalize(vec3(vDir.x, 0.0, vDir.z)),
                             normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-  vec3 zenith  = mix(vec3(0.33, 0.20, 0.40), vec3(0.012, 0.02, 0.07), uNight);
-  vec3 mid     = mix(vec3(0.33, 0.20, 0.40), vec3(0.07, 0.06, 0.17), uNight);
-  vec3 horizonWarm = mix(vec3(1.02, 0.55, 0.27), vec3(0.45, 0.16, 0.14), uNight);
-  vec3 horizonCool = mix(vec3(0.37, 0.25, 0.45), vec3(0.05, 0.06, 0.16), uNight);
+  vec3 zenith  = mix(vec3(0.36, 0.23, 0.44), vec3(0.03, 0.045, 0.12), uNight);
+  vec3 mid     = mix(vec3(0.36, 0.23, 0.44), vec3(0.03, 0.045, 0.12), uNight);
+  vec3 horizonWarm = mix(vec3(1.12, 0.62, 0.30), vec3(0.58, 0.24, 0.18), uNight);
+  vec3 horizonCool = mix(vec3(0.43, 0.30, 0.52), vec3(0.10, 0.11, 0.24), uNight);
   // uFlat (cover viewpoint): the cool sky settles to one indigo field so
   // the consequence plaque reads against calm negative space.
   horizonCool = mix(horizonCool, zenith, uFlat);
@@ -56,7 +56,7 @@ void main() {
   }
   // The night front: darkness eats the sky from the east, opposite the sun.
   float east = clamp(dot(normalize(vec3(vDir.x, 0.0, vDir.z)), vec3(0.86, 0.0, 0.48)) * 0.5 + 0.5, 0.0, 1.0);
-  col = mix(col, vec3(0.015, 0.025, 0.08), uNight * smoothstep(0.35, 1.0, east) * 0.75 * (1.0 - uFlat * 0.8));
+  col = mix(col, vec3(0.04, 0.05, 0.13), uNight * smoothstep(0.35, 1.0, east) * 0.55 * (1.0 - uFlat * 0.8));
   col += vec3(1.0, 0.45, 0.16) * pow(sunAmount, 5.0) * exp(-max(h, 0.0) * 6.5) * 0.85 * (1.0 - uNight * 0.7) * (1.0 - uFlat * 0.22);
   float disc = smoothstep(0.9993, 0.9997, dot(vDir, uSunDir));
   col += vec3(1.0, 0.62, 0.30) * disc * 1.6 * (1.0 - uNight);
