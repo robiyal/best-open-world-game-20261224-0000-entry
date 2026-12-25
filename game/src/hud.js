@@ -161,7 +161,8 @@ export function createHud(onTide) {
       posterBig.textContent = `${state.lanternsLit}/${state.lanternsTotal}`;
       posterLabel.innerHTML = litCount === 5
         ? `HARBOR LIT · SARI ${state.sariLanterns} · MARGIN ${margin >= 0 ? '+' : ''}${margin} · ${state.raceClock}`
-        : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · ${margin >= 0 ? 'AHEAD +' + margin : 'BEHIND ' + margin}`;
+        : margin < 0 ? `LANTERNS LIT · SARI ${state.sariLanterns}`
+        : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · AHEAD +${margin}`;
       posterLabel.style.color = margin >= 0 ? '#ffe9c4' : '#ff8fbf';
       // The consequence plaque: while Juragan Sari leads, the deficit is
       // the biggest type on screen — the race state, not decoration.
