@@ -164,7 +164,7 @@ export function createHud(onTide) {
       posterBig.textContent = `${state.lanternsLit}/${state.lanternsTotal}`;
       posterLabel.innerHTML = litCount === 5
         ? `HARBOR LIT · SARI ${state.sariLanterns} · MARGIN ${margin >= 0 ? '+' : ''}${margin} · ${state.raceClock}`
-        : margin < 0 ? `LANTERNS LIT · SARI ${state.sariLanterns}`
+        : margin < 0 ? `LANTERNS LIT · SARI ${state.sariLanterns} · BEHIND ${margin}`
         : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · AHEAD +${margin}`;
       posterLabel.style.color = margin >= 0 ? '#ffe9c4' : '#ff8fbf';
       // The consequence plaque: while Juragan Sari leads, the deficit is
@@ -180,8 +180,9 @@ export function createHud(onTide) {
       // level it follows the dying sun countdown. Five lit beacons
       // push it back off the world either way.
       const diorama = state.shot === 1 || state.cameraMode === 'aerial';
+      document.body.classList.toggle('cover', diorama);
       const veil = litCount === 5 ? 0
-        : diorama ? ((5 - litCount) / 5) * 0.5
+        : diorama ? ((5 - litCount) / 5) * 0.92
         : Math.max(0, Math.min(1, (150 - sun) / 130));
       veilEl.style.opacity = veil.toFixed(3);
       // The carved river map rises only for the diorama/aerial view,
@@ -199,8 +200,8 @@ export function createHud(onTide) {
       // Focus HUD at the tide decision: the task pill and depth footer
       // repeat what the cards and poster already say, so they step
       // aside until the current is chosen. Speed hides with them.
-      taskEl.style.display = state.tidePending ? 'none' : 'block';
-      footerEl.style.display = state.tidePending ? 'none' : 'block';
+      taskEl.style.display = state.tidePending && !diorama ? 'none' : 'block';
+      footerEl.style.display = state.tidePending && !diorama ? 'none' : 'block';
       document.getElementById('speed-wrap').style.display = state.tidePending ? 'none' : 'inline';
       bannerEl.style.display = !state.tidePending && state.tideBanner ? 'block' : 'none';
       bannerEl.textContent = state.tideBanner || '';
