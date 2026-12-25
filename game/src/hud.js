@@ -24,6 +24,8 @@ export function createHud(onTide) {
   const hookSub = document.getElementById('hook-sub');
   const footerEl = document.getElementById('depth-footer');
   const veilEl = document.getElementById('night-veil');
+  const mapEl = document.getElementById('map-board');
+  const statusEl = document.getElementById('hud-status');
   cardsEl.querySelectorAll('.tide-card').forEach((card) => {
     card.addEventListener('click', () => onTide && onTide(Number(card.dataset.tide)));
   });
@@ -173,11 +175,19 @@ export function createHud(onTide) {
         hookBig.textContent = `BEHIND ${margin}`;
         hookSub.textContent = `JURAGAN SARI ${state.sariLanterns} · KITA ${state.lanternsLit}`;
       }
-      // Night veil: as the sun countdown dies the dark half closes over
-      // the miniature; five lit beacons push it back off the world.
+      // Night veil: in the diorama/aerial view the dark half is the
+      // unlit districts themselves closing over the miniature; at boat
+      // level it follows the dying sun countdown. Five lit beacons
+      // push it back off the world either way.
+      const diorama = state.shot === 1 || state.cameraMode === 'aerial';
       const veil = litCount === 5 ? 0
+        : diorama ? ((5 - litCount) / 5) * 1.0
         : Math.max(0, Math.min(1, (150 - sun) / 130));
       veilEl.style.opacity = veil.toFixed(3);
+      // The carved river map rises only for the diorama/aerial view,
+      // where map + gold route + landmarks must read in one frame;
+      // at boat level the canals themselves are the map.
+      mapEl.style.display = diorama ? 'block' : 'none';
       speedEl.textContent = litCount === 5 && state.shot === 4
         ? '5/5 LIT' : `${Math.abs(Math.round(state.speed * 1.9))} KTS`;
       taskEl.textContent = litCount === 5
@@ -186,12 +196,18 @@ export function createHud(onTide) {
           ? 'BEACON LIT — TURN THE TIDE: pick 1 of 3 currents (7 · 8 · 9)'
           : `next ${state.nextName} ${state.nextDist} m · light it and you turn the tide on Sari`;
       cardsEl.style.display = state.tidePending ? 'flex' : 'none';
+      // Focus HUD at the tide decision: the task pill and depth footer
+      // repeat what the cards and poster already say, so they step
+      // aside until the current is chosen. Speed hides with them.
+      taskEl.style.display = state.tidePending ? 'none' : 'block';
+      footerEl.style.display = state.tidePending ? 'none' : 'block';
+      document.getElementById('speed-wrap').style.display = state.tidePending ? 'none' : 'inline';
       bannerEl.style.display = !state.tidePending && state.tideBanner ? 'block' : 'none';
       bannerEl.textContent = state.tideBanner || '';
       footerEl.textContent =
         `5 DISTRICTS · ${state.houses} HOUSES · ${state.lanternsTotal} LANTERNS · ` +
         `${state.npcBoats} TRADE BOATS · 3 TIDES`;
-      drawMap(state);
+      if (diorama) drawMap(state);
     },
     toast(text) {
       toastEl.textContent = text;
