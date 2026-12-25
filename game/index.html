@@ -80,8 +80,25 @@
      driven by the real sun countdown in hud.js. Darkness eats the world
      from one side; the lit half fights back in gold. */
   #night-veil{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;
-    background:linear-gradient(112deg,transparent 44%,rgba(6,8,26,.88) 60%,
-      rgba(4,6,18,.97) 74%,rgba(4,6,18,.97) 100%)}
+    background:linear-gradient(104deg,transparent 68%,rgba(9,11,36,.95) 75%,
+      rgba(7,9,30,.99) 100%)}
+  /* Cover viewpoint: consequence type is the largest read, UI around
+     it steps back; one tide card (the rival consequence) only. */
+  body.cover #poster-big{font-size:76px}
+  body.cover #hook-big{font-size:54px}
+  body.cover #hook-plaque{top:64px;padding:8px 30px 10px}
+  body.cover #hud-beacons,body.cover #hud-title,body.cover #hud-status{opacity:.82}
+  body.cover .tide-card{width:150px;opacity:.92}
+  body.cover .tide-card.rival{width:238px;padding:7px 12px 8px;opacity:1}
+  body.cover .tide-card.rival .name{font-size:19px}
+  body.cover .tide-card.rival .fx{font-size:16px}
+  body.cover #depth-footer{bottom:76px}
+  body.cover #hook-big{font-size:36px}
+  body.cover #hook-plaque{display:none!important}
+  body.cover #depth-footer{display:none}
+  body.cover .tide-card{width:142px}
+  body.cover .tide-card.rival{width:204px}
+  body.cover #poster-big{font-size:64px}
   #toast{position:fixed;z-index:6;left:50%;top:19%;transform:translateX(-50%);
     font-size:30px;letter-spacing:.3em;color:#ffd98f;text-shadow:0 2px 14px #000,0 0 26px rgba(255,154,60,.55);
     opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
