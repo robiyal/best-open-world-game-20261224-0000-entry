@@ -1068,9 +1068,48 @@ function buildDistrictLife() {
   return { group, update };
 }
 
+// The inverse hook: the world is a craft miniature on a teak table, not a
+// vista to conquer. The carved frame and tabletop only read from the high
+// diorama/aerial viewpoint; at water level the market stays a place.
+function buildDioramaTable() {
+  const group = new THREE.Group();
+  group.name = 'craft-diorama-table';
+  const topMat = new THREE.MeshStandardMaterial({
+    color: 0x6e4a2a, map: CRAFT.jatiLong, roughness: 0.9 });
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x8a5f34, map: CRAFT.jati, roughness: 0.85 });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xc9a24a, roughness: 0.45, metalness: 0.55 });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(760, 14, 760), topMat);
+  top.position.y = -16;
+  top.name = 'diorama-tabletop';
+  group.add(top);
+  // Carved frame beams hugging the terrain edge (580 wide) so the world's
+  // boundary is visible in one frame: five districts, one miniature.
+  for (const [x, z, w, d] of [[0, -298, 624, 18], [0, 298, 624, 18],
+                              [-298, 0, 18, 624], [298, 0, 18, 624]]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(w, 16, d), frameMat);
+    beam.position.set(x, -6, z);
+    group.add(beam);
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(w === 18 ? 4 : w, 3, d === 18 ? 4 : d), brassMat);
+    trim.position.set(x, 3.5, z);
+    group.add(trim);
+  }
+  for (const [x, z] of [[-330, -330], [330, -330], [-330, 330], [330, 330]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(34, 90, 34), frameMat);
+    leg.position.set(x, -66, z);
+    group.add(leg);
+  }
+  group.visible = false;
+  return group;
+}
+
 export function buildWorld(scene) {
   const lanternSink = [];
   const plots = housePlots();
+  const diorama = buildDioramaTable();
+  scene.add(diorama);
   scene.add(buildTerrain());
   scene.add(buildStiltHouses(plots, lanternSink));
   scene.add(buildMarketDressing(lanternSink));
@@ -1102,6 +1141,7 @@ export function buildWorld(scene) {
   let nextBeaconId = null;
   return {
     lanterns, beacons, route,
+    setDiorama(on) { diorama.visible = !!on; },
     setNextBeacon(id) { nextBeaconId = id; },
     houseCount: plots.length,
     lanternCount: lanterns.count,
