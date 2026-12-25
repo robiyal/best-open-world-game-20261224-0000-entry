@@ -144,12 +144,12 @@ function chooseTide(i) {
 // The four contact-sheet viewpoints: fixed boat, camera and beacon state so
 // screenshots are honest renders of the same game at four real moments.
 const SHOT_PRESETS = {
-  // Cover = the world: elevated vista over the market reach, hero kelotok
-  // in the lower foreground, Sari racing parallel ahead, the canal route
-  // winding to the lantern bridge, beacon pillar and lighthouse beyond.
-  1: { name: 'WORLD_VISTA_COVER', boat: [4, 60], heading: 0.06, speed: 5.5, sunLeft: 228,
-       lit: ['pasar'], camera: [36, 16, 90], look: [-26, 7, -44], time: 12.0,
-       sari: [-7, 42], sariHeading: 0, sariLanterns: 152, tidePending: true, raceTime: 38 },
+  // Cover = the duel: hero kelotok giant in the left foreground, Juragan
+  // Sari's magenta boat racing ahead right, market canal, lantern route,
+  // lighthouse landmark and the BEHIND plaque locking the eye in 0.5s.
+  1: { name: 'DUEL_COVER', boat: [0, 60], heading: 0.06, speed: 5.5, sunLeft: 228,
+       lit: ['pasar'], camera: [12, 5, 76], look: [-2, 4, 36], time: 12.0,
+       sari: [8, 48], sariHeading: 0, sariLanterns: 152, tidePending: true, raceTime: 38 },
   2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 158,
        lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0,
        sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
@@ -189,7 +189,7 @@ function applyShotPreset(n) {
   state.cameraMode = 'shot';
   // Cover viewpoint only: lift exposure so the vista subject, route and
   // landmarks hold contrast at thumbnail size; other shots keep 1.30.
-  renderer.toneMappingExposure = n === 1 ? 1.34 : 1.30;
+  renderer.toneMappingExposure = n === 1 ? 1.48 : 1.30;
   sky.material.uniforms.uFlat.value = n === 1 ? 1 : 0;
   document.title = `SENJA KELOTOK — ${preset.name}`;
 }
