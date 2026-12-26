@@ -8,10 +8,8 @@
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#141b31;
     font-family:Georgia,'Times New Roman',serif;color:#ffe9c4}
   #game-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  .pill{position:fixed;z-index:5;
-    background:rgba(56,35,18,.82);
-    border:1.5px solid rgba(201,162,74,.75);border-radius:999px;
-    box-shadow:inset 0 0 0 1px rgba(255,233,196,.18),0 3px 10px rgba(0,0,0,.45);
+  .pill{position:fixed;z-index:5;background:rgba(10,16,30,.62);
+    border:1px solid rgba(255,214,150,.34);border-radius:999px;
     padding:5px 12px;font-size:14px;letter-spacing:.14em;white-space:nowrap;
     text-shadow:0 1px 3px #000;backdrop-filter:blur(2px)}
   #hud-beacons{top:12px;left:14px;font-weight:bold}
@@ -22,83 +20,36 @@
   #hud-status{top:12px;right:14px;text-align:right}
   #hud-task{top:52px;left:50%;transform:translateX(-50%);font-size:13px;
     letter-spacing:.1em;color:#ffe2ae}
-  #tide-cards{position:fixed;z-index:6;left:50%;bottom:16px;transform:translateX(-50%);
+  #tide-cards{position:fixed;z-index:6;left:50%;bottom:34px;transform:translateX(-50%);
     display:none;gap:10px}
-  .tide-card{width:158px;padding:4px 8px 5px;border-radius:14px;cursor:pointer;
-    background:
-      radial-gradient(circle at 10px 9px,rgba(201,162,74,.95) 2.6px,transparent 3.4px),
-      radial-gradient(circle at calc(100% - 10px) 9px,rgba(201,162,74,.95) 2.6px,transparent 3.4px),
-      repeating-linear-gradient(45deg,rgba(38,52,96,.55) 0 7px,transparent 7px 14px) top/100% 9px no-repeat,
-      linear-gradient(rgba(56,35,18,.94),rgba(56,35,18,.94));
-    border:2px solid rgba(201,162,74,.85);box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,233,196,.16);
+  .tide-card{width:182px;padding:6px 10px 7px;border-radius:14px;cursor:pointer;
+    background:linear-gradient(165deg,rgba(24,32,64,.92),rgba(10,16,34,.92));
+    border:2px solid rgba(255,214,150,.55);box-shadow:0 6px 18px rgba(0,0,0,.55);
     text-align:center;text-shadow:0 1px 3px #000}
   .tide-card:hover{border-color:#ffd98f}
-  .tide-card.rival{background:
-      radial-gradient(circle at 10px 9px,rgba(255,179,212,.95) 2.6px,transparent 3.4px),
-      radial-gradient(circle at calc(100% - 10px) 9px,rgba(255,179,212,.95) 2.6px,transparent 3.4px),
-      repeating-linear-gradient(45deg,rgba(255,95,168,.5) 0 7px,transparent 7px 14px) top/100% 9px no-repeat,
-      linear-gradient(rgba(72,18,44,.94),rgba(72,18,44,.94))}
-  .tide-card .name{font-size:14.5px;font-weight:bold;letter-spacing:.06em;color:#ffd98f;line-height:1.15}
-  .tide-card .fx{font-size:12.5px;font-weight:bold;color:#fff3d6;line-height:1.25}
+  .tide-card .name{font-size:18px;font-weight:bold;letter-spacing:.06em;color:#ffd98f;line-height:1.15}
+  .tide-card .fx{font-size:14.5px;font-weight:bold;color:#fff3d6;line-height:1.25}
   .tide-card.rival{border-color:rgba(255,95,168,.75)}
   .tide-card.rival .name{color:#ff8fbf}
   #tide-banner{position:fixed;z-index:6;left:50%;bottom:36px;transform:translateX(-50%);
     display:none;padding:6px 16px;border-radius:999px;font-size:15px;font-weight:bold;
-    letter-spacing:.12em;color:#fff3d6;
-    background:rgba(78,22,48,.9);
-    border:1.5px solid rgba(201,162,74,.85);text-shadow:0 1px 3px #000;white-space:nowrap}
+    letter-spacing:.12em;color:#fff3d6;background:rgba(90,8,48,.78);
+    border:1.5px solid rgba(255,143,191,.8);text-shadow:0 1px 3px #000;white-space:nowrap}
   #depth-footer{position:fixed;z-index:5;left:50%;bottom:8px;transform:translateX(-50%);
     font-size:11.5px;font-weight:bold;letter-spacing:.16em;color:rgba(255,233,196,.92);
     text-shadow:0 1px 4px #000;white-space:nowrap}
   #map-board{position:fixed;z-index:5;left:14px;bottom:14px;width:118px;height:91px;
-    background:repeating-linear-gradient(90deg,#4a3220 0 18px,#3a2716 18px 36px);
-    border:2px solid #c9a24a;border-radius:8px;padding:5px;
-    box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,233,196,.3)}
+    background:linear-gradient(160deg,#4a3220,#33220f 60%,#241708);
+    border:2px solid #6d4a26;border-radius:8px;padding:5px;
+    box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,214,150,.25)}
   #map-board canvas{width:100%;height:100%;display:block;border-radius:4px}
   #map-label{position:absolute;top:7px;left:11px;font-size:9px;letter-spacing:.28em;
     color:rgba(255,226,174,.85);text-shadow:0 1px 2px #000;z-index:2}
   #poster-stat{position:fixed;z-index:5;right:16px;bottom:34px;text-align:right;
-    background:
-      repeating-linear-gradient(45deg,rgba(38,52,96,.5) 0 7px,transparent 7px 14px) top/100% 8px no-repeat,
-      linear-gradient(rgba(56,35,18,.74),rgba(56,35,18,.74));
-    border:1.5px solid rgba(201,162,74,.8);border-radius:14px;
-    box-shadow:inset 0 0 0 1px rgba(255,233,196,.15),0 4px 14px rgba(0,0,0,.45);
+    background:rgba(10,16,30,.55);border:1px solid rgba(255,214,150,.4);border-radius:14px;
     padding:6px 14px 8px;text-shadow:0 2px 6px #000}
   #poster-big{font-size:54px;font-weight:bold;line-height:.95;color:#ffd98f;letter-spacing:.02em}
   #poster-label{font-size:11.5px;letter-spacing:.16em;color:#ffe9c4}
-  #hook-plaque{position:fixed;z-index:6;left:16px;top:96px;
-    display:none;text-align:center;padding:7px 28px 9px;border-radius:16px;
-    background:
-      repeating-linear-gradient(45deg,rgba(255,95,168,.45) 0 7px,transparent 7px 14px) top/100% 9px no-repeat,
-      linear-gradient(rgba(56,35,18,.80),rgba(56,35,18,.80));
-    border:2.5px solid rgba(201,162,74,.9);
-    box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,233,196,.18);
-    text-shadow:0 2px 8px #000;white-space:nowrap}
-  #hook-big{font-size:38px;font-weight:bold;line-height:1;color:#ff8fbf;letter-spacing:.03em}
-  #hook-sub{font-size:14px;font-weight:bold;letter-spacing:.22em;color:#ffe9c4;margin-top:3px}
-  /* The night front closing over the miniature: a diagonal indigo veil
-     driven by the real sun countdown in hud.js. Darkness eats the world
-     from one side; the lit half fights back in gold. */
-  #night-veil{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;
-    background:linear-gradient(104deg,transparent 68%,rgba(9,11,36,.95) 75%,
-      rgba(7,9,30,.99) 100%)}
-  /* Cover viewpoint: consequence type is the largest read, UI around
-     it steps back; one tide card (the rival consequence) only. */
-  body.cover #poster-big{font-size:76px}
-  body.cover #hook-big{font-size:54px}
-  body.cover #hook-plaque{top:64px;padding:8px 30px 10px}
-  body.cover #hud-beacons,body.cover #hud-title,body.cover #hud-status{opacity:.82}
-  body.cover .tide-card{width:150px;opacity:.92}
-  body.cover .tide-card.rival{width:238px;padding:7px 12px 8px;opacity:1}
-  body.cover .tide-card.rival .name{font-size:19px}
-  body.cover .tide-card.rival .fx{font-size:16px}
-  body.cover #depth-footer{bottom:76px}
-  body.cover #hook-big{font-size:36px}
-  body.cover #hook-plaque{display:none!important}
-  body.cover #depth-footer{display:none}
-  body.cover .tide-card{width:142px}
-  body.cover .tide-card.rival{width:204px}
-  body.cover #poster-big{font-size:64px}
   #toast{position:fixed;z-index:6;left:50%;top:19%;transform:translateX(-50%);
     font-size:30px;letter-spacing:.3em;color:#ffd98f;text-shadow:0 2px 14px #000,0 0 26px rgba(255,154,60,.55);
     opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
@@ -109,10 +60,9 @@
 </head>
 <body>
 <canvas id="game-canvas"></canvas>
-<div id="night-veil"></div>
 <div class="pill" id="hud-beacons">BEACONS <span id="beacon-dots"></span> <span id="beacon-count">1/5</span> · <span id="district-name">PASAR UTAMA</span></div>
 <div class="pill" id="hud-title">SENJA KELOTOK</div>
-<div class="pill" id="hud-status"><span id="clock-label">DUSK</span><span id="speed-wrap"> · <span id="speed-label">0 KTS</span></span></div>
+<div class="pill" id="hud-status"><span id="clock-label">DUSK</span> · <span id="speed-label">0 KTS</span></div>
 <div id="map-board"><div id="map-label">RIVER MAP</div><canvas id="map-canvas" width="344" height="264"></canvas></div>
 <div class="pill" id="hud-task">Every beacon you light, you turn the tide — pick 1 of 3 currents</div>
 <div id="tide-cards">
@@ -120,7 +70,6 @@
   <div class="tide-card rival" data-tide="1"><div class="name">8 · ARUS BALIK</div><div class="fx">SARI STALLED 18s</div></div>
   <div class="tide-card" data-tide="2"><div class="name">9 · ARUS LENTERA</div><div class="fx">+24 LANTERNS WAKE</div></div>
 </div>
-<div id="hook-plaque"><div id="hook-big">BEHIND -17</div><div id="hook-sub">JURAGAN SARI 152 · KITA 135</div></div>
 <div id="tide-banner"></div>
 <div id="depth-footer"></div>
 <div id="poster-stat"><div id="poster-big">1/5</div><div id="poster-label">BEACONS LIT</div></div>
