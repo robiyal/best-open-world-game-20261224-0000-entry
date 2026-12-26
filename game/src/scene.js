@@ -7,9 +7,6 @@
 import * as THREE from 'three';
 import { CHANNELS, DISTRICTS, bankHeight, channelClearance, nearestDistrict,
          seededRandom, smoothstep, valueNoise } from './world.js';
-import { craftTextures } from './craft.js';
-
-const CRAFT = typeof document !== 'undefined' ? craftTextures() : null;
 
 const rand = seededRandom(20261224);
 const pick = (arr) => arr[Math.floor(rand() * arr.length) % arr.length];
@@ -48,8 +45,6 @@ function roofPrismGeometry() {
   ];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(
-    [0,0, 1,0, 0.5,1, 1,1, 0,1, 0.5,0], 2));
   geo.setIndex(faces);
   geo.computeVertexNormals();
   return geo;
@@ -133,13 +128,10 @@ function buildStiltHouses(plots, lanternSink) {
   const group = new THREE.Group();
   group.name = 'stilt-houses';
   const n = plots.length;
-  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.anyaman, roughness: 0.95 }), n);
-  const roofs = new THREE.InstancedMesh(roofPrismGeometry(),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.anyamanFine, roughness: 0.92 }), n);
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), standard(0xffffff), n);
+  const roofs = new THREE.InstancedMesh(roofPrismGeometry(), standard(0xffffff, 0.88), n);
   const stilts = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.16, 0.2, 1, 5),
-    new THREE.MeshStandardMaterial({ color: 0x8a6a44, map: CRAFT.jati, roughness: 0.95 }), n * 4);
+    new THREE.CylinderGeometry(0.16, 0.2, 1, 5), standard(0x4a3421), n * 4);
   const windows = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.85, 1.05),
     new THREE.MeshBasicMaterial({ color: 0xffc06a }), n * 2);
   walls.castShadow = roofs.castShadow = true;
@@ -196,13 +188,10 @@ function buildMarketDressing(lanternSink) {
   const group = new THREE.Group();
   group.name = 'market-stalls-and-crates';
   const crateColors = [0xc96f2e, 0x2e8b74, 0xd9a441, 0xa83e32, 0x3f6ea5, 0x7a9a3a, 0xc23a7a, 0x2e9ab0, 0xe06a3a, 0x6a4ac2];
-  const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.jati, roughness: 0.92 }), 130);
+  const crates = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), standard(0xffffff), 130);
   const barrels = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.55, 0.62, 1.25, 9),
-    new THREE.MeshStandardMaterial({ color: 0xa87c4e, map: CRAFT.jatiLong, roughness: 0.92 }), 60);
-  const canopies = new THREE.InstancedMesh(roofPrismGeometry(),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, map: CRAFT.batik, roughness: 0.9 }), 26);
+    new THREE.CylinderGeometry(0.55, 0.62, 1.25, 9), standard(0x6d4a2a), 60);
+  const canopies = new THREE.InstancedMesh(roofPrismGeometry(), standard(0xffffff, 0.85), 26);
   let ci = 0, bi = 0, ki = 0;
   for (let z = 96; z > -84 && ki < 26; z -= 7.5) {
     for (const side of [-1, 1]) {
@@ -284,7 +273,7 @@ function buildLanternField(sink) {
   const n = sink.length;
   const orbs = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, map: CRAFT.kertasMinyak }), n);
+    new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
   orbs.name = 'district-lantern-chains';
   const glowPos = new Float32Array(n * 3);
   const glowCol = new Float32Array(n * 3);
@@ -347,8 +336,7 @@ function buildLanternField(sink) {
 function buildArchedBridge(lanternSink) {
   const group = new THREE.Group();
   group.name = 'arched-bamboo-bridge';
-  const wood = new THREE.MeshStandardMaterial({ color: 0xb08254, map: CRAFT.jatiLong, roughness: 0.92 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x7d5a38, map: CRAFT.jati, roughness: 0.95 });
+  const wood = standard(0x7a5230), darkWood = standard(0x54371e);
   const span = 27, peak = 11.5, zc = -10;
   const deckY = (x) => 2.2 + peak * (1 - (x / span) ** 2);
   for (let x = -span; x <= span; x += 2.2) {
@@ -638,7 +626,7 @@ function buildBeaconDock(district) {
     new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.4, metalness: 0.6 }));
   ring.position.set(x, 7.0, z);
   group.add(ring);
-  const orbMat = new THREE.MeshBasicMaterial({ color: 0x46587a, map: CRAFT.kertasMinyak });
+  const orbMat = new THREE.MeshBasicMaterial({ color: 0x46587a });
   const orb = new THREE.Mesh(new THREE.SphereGeometry(1.35, 18, 14), orbMat);
   orb.position.set(x, 7.0, z);
   orb.scale.y = 1.16;
@@ -704,7 +692,7 @@ function buildAtmosphere() {
   const group = new THREE.Group();
   group.name = 'dusk-clouds-and-mangrove-mist';
   const cloudMats = [0x4a3560, 0x6b4258, 0x3c2f55].map((c) =>
-    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, fog: false }));
+    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.82, fog: false }));
   for (let i = 0; i < 16; i++) {
     const cloud = new THREE.Group();
     const mat = pick(cloudMats);
@@ -737,7 +725,7 @@ function buildRouteLanterns() {
   const group = new THREE.Group();
   group.name = 'gold-route-lanterns';
   const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.38, 10, 8),
-    new THREE.MeshBasicMaterial({ color: 0xffa63e, map: CRAFT.kertasMinyak }), 42);
+    new THREE.MeshBasicMaterial({ color: 0xffa63e }), 42);
   const glowPos = new Float32Array(42 * 3);
   const glowGeo = new THREE.BufferGeometry();
   glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
@@ -745,12 +733,6 @@ function buildRouteLanterns() {
     size: 5.2, map: GLOW, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, color: 0xffb95e, sizeAttenuation: true }));
   group.add(orbs, glow);
-  // Gold lifeline ribbon along the route: the strongest diagonal in the
-  // cover frame, guiding the eye hero -> beacon at the dark edge.
-  const ribbonMat = new THREE.MeshBasicMaterial({ color: 0xffc95e,
-    transparent: true, opacity: 0.92, depthWrite: false });
-  let ribbon = null;
-  let bold = 1; // diorama viewpoint: route = thick gold lifeline, breaks at dark
   let points = [];
   function setRoute(waypoints) {
     points = [];
@@ -764,15 +746,6 @@ function buildRouteLanterns() {
       }
     }
     points = points.slice(0, 42);
-    if (ribbon) { group.remove(ribbon); ribbon.geometry.dispose(); ribbon = null; }
-    if (waypoints.length > 1) {
-      const curve = new THREE.CatmullRomCurve3(
-        waypoints.map(([x, z]) => new THREE.Vector3(x, 1.15, z)));
-      ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.34, 6), ribbonMat);
-      ribbon.name = 'gold-route-ribbon';
-      ribbon.visible = bold > 1;
-      group.add(ribbon);
-    }
     orbs.count = points.length;
     glowGeo.setDrawRange(0, points.length);
   }
@@ -781,7 +754,7 @@ function buildRouteLanterns() {
       const y = 0.85 + Math.sin(time * 1.7 + i * 1.3) * 0.16;
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, 0, 0);
-      const pulse = (1 + Math.sin(time * 2.6 - i * 0.85) * 0.16) * bold;
+      const pulse = 1 + Math.sin(time * 2.6 - i * 0.85) * 0.16;
       dummy.scale.set(pulse, pulse * 1.18, pulse);
       dummy.updateMatrix();
       orbs.setMatrixAt(i, dummy.matrix);
@@ -790,10 +763,7 @@ function buildRouteLanterns() {
     orbs.instanceMatrix.needsUpdate = true;
     glowGeo.attributes.position.needsUpdate = true;
   }
-  return { group, setRoute, update,
-    setBold(on) { bold = on ? 4.6 : 1; glow.material.size = on ? 20 : 5.2;
-      if (ribbon) ribbon.visible = !!on; },
-    points: () => points.map(([x, z]) => new THREE.Vector3(x, 1, z)) };
+  return { group, setRoute, update, points: () => points.map(([x, z]) => new THREE.Vector3(x, 1, z)) };
 }
 
 
@@ -803,7 +773,6 @@ function buildBunting() {
   const flagGeo = new THREE.BufferGeometry();
   flagGeo.setAttribute('position', new THREE.Float32BufferAttribute(
     [-0.55, 0, 0, 0.55, 0, 0, 0, -1.25, 0], 3));
-  flagGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0.5, 0], 2));
   flagGeo.computeVertexNormals();
   const hues = [0xd94f3d, 0xe09a2e, 0x2e9ab0, 0x3d9a5a, 0xc23a7a, 0x6a4ac2,
                 0xf2d13d, 0x2e6ee0, 0xe06a3a, 0x1abc9c, 0xf27bb5, 0x8ac23a];
@@ -812,7 +781,7 @@ function buildBunting() {
   rows.push([-66, 2, -34, 48, 10.6], [30, -40, 70, -80, 10.2], [-74, 144, -40, 182, 10.6]);
   const per = 17, total = rows.length * per;
   const flags = new THREE.InstancedMesh(flagGeo,
-    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: CRAFT.batik }), total);
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), total);
   flags.name = 'festival-bunting-flags';
   let fi = 0;
   for (const [ax, az, bx, bz, h] of rows) {
@@ -861,27 +830,8 @@ function signTexture(text, accent) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 96;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#4a2f18'; ctx.fillRect(0, 0, 512, 96);
-  for (let plank = 0; plank < 3; plank++) {
-    ctx.fillStyle = plank % 2 ? 'rgba(255,214,150,0.07)' : 'rgba(0,0,0,0.12)';
-    ctx.fillRect(0, plank * 32, 512, 32);
-  }
-  ctx.fillStyle = 'rgba(20,12,6,0.65)';
-  ctx.fillRect(0, 30, 512, 3); ctx.fillRect(0, 62, 512, 3);
-  // Batik kawung strips along both long edges of the carved board.
-  for (const stripY of [10, 86]) {
-    for (let x = 18; x < 512; x += 34) {
-      ctx.save(); ctx.translate(x, stripY); ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = accent; ctx.globalAlpha = 0.85;
-      ctx.fillRect(-6, -6, 12, 12); ctx.restore(); ctx.globalAlpha = 1;
-    }
-  }
-  ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 7; ctx.strokeRect(5, 5, 502, 86);
-  ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.strokeRect(13, 13, 486, 70);
-  ctx.fillStyle = '#e8c87e';
-  for (const [cx, cy] of [[16, 16], [496, 16], [16, 80], [496, 80]]) {
-    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
-  }
+  ctx.fillStyle = '#3d2817'; ctx.fillRect(0, 0, 512, 96);
+  ctx.strokeStyle = accent; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 84);
   ctx.font = 'bold 44px Georgia, serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffe9c4';
@@ -1086,97 +1036,9 @@ function buildDistrictLife() {
   return { group, update };
 }
 
-// The inverse hook: the world is a craft miniature on a teak table, not a
-// vista to conquer. The carved frame and tabletop only read from the high
-// diorama/aerial viewpoint; at water level the market stays a place.
-function buildDioramaTable() {
-  const group = new THREE.Group();
-  group.name = 'craft-diorama-table';
-  const topMat = new THREE.MeshStandardMaterial({
-    color: 0x6e4a2a, map: CRAFT.jatiLong, roughness: 0.9 });
-  const frameMat = new THREE.MeshStandardMaterial({
-    color: 0x8a5f34, map: CRAFT.jati, roughness: 0.85 });
-  const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xc9a24a, roughness: 0.45, metalness: 0.55 });
-  const top = new THREE.Mesh(new THREE.BoxGeometry(760, 14, 760), topMat);
-  top.position.y = -16;
-  top.name = 'diorama-tabletop';
-  group.add(top);
-  // Carved frame beams hugging the terrain edge (580 wide) so the world's
-  // boundary is visible in one frame: five districts, one miniature.
-  for (const [x, z, w, d] of [[0, -298, 624, 18], [0, 298, 624, 18],
-                              [-298, 0, 18, 624], [298, 0, 18, 624]]) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(w, 16, d), frameMat);
-    beam.position.set(x, -6, z);
-    group.add(beam);
-    const trim = new THREE.Mesh(
-      new THREE.BoxGeometry(w === 18 ? 4 : w, 3, d === 18 ? 4 : d), brassMat);
-    trim.position.set(x, 3.5, z);
-    group.add(trim);
-  }
-  for (const [x, z] of [[-330, -330], [330, -330], [-330, 330], [330, 330]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(34, 90, 34), frameMat);
-    leg.position.set(x, -66, z);
-    group.add(leg);
-  }
-  // Foreground table edge: the carved teak beam + brass trim the miniature
-  // sits behind, close enough to read at thumbnail size as proof of craft.
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(430, 13, 22), frameMat);
-  edge.position.set(-10, -3, 126);
-  group.add(edge);
-  const edgeTrim = new THREE.Mesh(new THREE.BoxGeometry(430, 3.2, 5), brassMat);
-  edgeTrim.position.set(-10, 4.6, 118);
-  group.add(edgeTrim);
-  for (const sx of [-218, 198]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(20, 30, 20), frameMat);
-    post.position.set(sx, 4, 126);
-    group.add(post);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 10), brassMat);
-    knob.position.set(sx, 22, 126);
-    group.add(knob);
-  }
-  // Five district colour zones glowing on the miniature ground, so the
-  // whole world reads as five territories in one frame.
-  const zoneColors = { pasar: 0xff8a2e, garam: 0xfff0c8, bakau: 0x2eff8a,
-                       lonceng: 0xff3b30, muara: 0x35c8ff };
-  for (const d of DISTRICTS) {
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(46, 36),
-      new THREE.MeshBasicMaterial({ color: zoneColors[d.id], transparent: true,
-        opacity: 0.26, depthWrite: false }));
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.set(d.x, 5.5, d.z);
-    group.add(disc);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(43, 46.5, 36),
-      new THREE.MeshBasicMaterial({ color: zoneColors[d.id], transparent: true,
-        opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(d.x, 5.8, d.z);
-    group.add(ring);
-  }
-  // Night wall: ONE clean indigo silhouette with a sharp diagonal edge
-  // towering over the lit half — the light/dark split reads as a single
-  // picture in half a second, not as textured cloud clutter.
-  const wallShape = new THREE.Shape();
-  wallShape.moveTo(-40, -10);
-  wallShape.lineTo(330, -10);
-  wallShape.lineTo(330, 190);
-  wallShape.lineTo(120, 150);
-  wallShape.lineTo(-40, 62);
-  wallShape.closePath();
-  const wall = new THREE.Mesh(new THREE.ShapeGeometry(wallShape),
-    new THREE.MeshBasicMaterial({ color: 0x12163a, fog: false }));
-  wall.name = 'night-wall-silhouette';
-  wall.position.set(0, 0, -215);
-  group.add(wall);
-  group.visible = false;
-  return group;
-}
-
 export function buildWorld(scene) {
   const lanternSink = [];
   const plots = housePlots();
-  const diorama = buildDioramaTable();
-  scene.add(diorama);
   scene.add(buildTerrain());
   scene.add(buildStiltHouses(plots, lanternSink));
   scene.add(buildMarketDressing(lanternSink));
@@ -1189,8 +1051,7 @@ export function buildWorld(scene) {
   scene.add(lighthouse);
   scene.add(buildAtmosphere());
   scene.add(buildLanternStrings(lanternSink));
-  const bunting = buildBunting();
-  scene.add(bunting);
+  scene.add(buildBunting());
   const nightFront = buildNightFront();
   scene.add(nightFront);
   const lanterns = buildLanternField(lanternSink);
@@ -1209,10 +1070,6 @@ export function buildWorld(scene) {
   let nextBeaconId = null;
   return {
     lanterns, beacons, route,
-    setDiorama(on) { diorama.visible = !!on; route.setBold(!!on);
-      // Background dressing steps back in the cover view so hero + Sari
-      // are the two largest elements after the consequence numbers.
-      bunting.material.color.setScalar(on ? 0.85 : 1); },
     setNextBeacon(id) { nextBeaconId = id; },
     houseCount: plots.length,
     lanternCount: lanterns.count,
