@@ -4,9 +4,6 @@
 
 import * as THREE from 'three';
 import { glowTexture } from './scene.js';
-import { craftTextures } from './craft.js';
-
-const CRAFT = typeof document !== 'undefined' ? craftTextures() : null;
 
 function standard(color, roughness = 0.9) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
@@ -33,7 +30,7 @@ function wovenCanopy(width, length) {
   geo.rotateZ(Math.PI / 2);
   geo.rotateY(Math.PI / 2);
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xd8b47e, map: CRAFT.anyaman, roughness: 0.95, side: THREE.DoubleSide });
+    color: 0xb08a52, roughness: 0.95, side: THREE.DoubleSide });
   const canopy = new THREE.Mesh(geo, mat);
   canopy.scale.y = 0.62;
   return canopy;
@@ -50,14 +47,12 @@ export function buildFerrymanFigure() {
   legs.position.y = 0.48;
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.95, 9), shirt);
   torso.position.y = 1.38;
-  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.11, 7, 14),
-    new THREE.MeshStandardMaterial({ color: 0xe0a37e, map: CRAFT.batik, roughness: 0.92 }));
+  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.11, 7, 14), standard(0xc2492e));
   sash.position.y = 1.12;
   sash.rotation.x = Math.PI / 2;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), skin);
   head.position.y = 2.12;
-  const caping = new THREE.Mesh(new THREE.ConeGeometry(1.42, 0.52, 18),
-    new THREE.MeshStandardMaterial({ color: 0xf2dcA6, map: CRAFT.anyamanFine, roughness: 0.95 }));
+  const caping = new THREE.Mesh(new THREE.ConeGeometry(1.42, 0.52, 18), standard(0xe8c87e, 0.95));
   caping.position.y = 2.44;
   caping.castShadow = true;
   const capingRim = new THREE.Mesh(new THREE.TorusGeometry(1.40, 0.06, 6, 24), standard(0xc2492e));
@@ -76,30 +71,15 @@ export function buildFerrymanFigure() {
     figure.add(arm);
     arms.push(arm);
   }
-  // Hand lantern: raised toward the night wall in the cover viewpoint —
-  // one ferryman holding light against the dark, our signature gesture.
-  const handLantern = new THREE.Group();
-  const handOrb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 9),
-    new THREE.MeshBasicMaterial({ color: 0xffd98f, map: CRAFT.kertasMinyak }));
-  handOrb.scale.y = 1.18;
-  const handGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture(), transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, opacity: 0.95 }));
-  handGlow.scale.setScalar(3.4);
-  handLantern.add(handOrb, handGlow);
-  handLantern.position.set(0, -1.02, 0);
-  handLantern.visible = false;
-  arms[1].add(handLantern);
   figure.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { group: figure, arms, caping, handLantern };
+  return { group: figure, arms, caping };
 }
 
 export function buildHeroKelotok() {
   const boat = new THREE.Group();
   boat.name = 'hero-kelotok';
   boat.scale.setScalar(1.28); // hero is the poster subject, largest in frame
-  const hull = new THREE.Mesh(hullGeometry(11.5, 2.5),
-    new THREE.MeshStandardMaterial({ color: 0x8a5f36, map: CRAFT.jatiLong, roughness: 0.85 }));
+  const hull = new THREE.Mesh(hullGeometry(11.5, 2.5), standard(0x4c2f1c, 0.82));
   hull.position.y = 0.55;
   hull.castShadow = true;
   boat.add(hull);
@@ -111,8 +91,7 @@ export function buildHeroKelotok() {
   tealStripe.position.y = 0.72;
   tealStripe.scale.y = 0.22;
   boat.add(tealStripe);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.22, 8.6),
-    new THREE.MeshStandardMaterial({ color: 0xc49a62, map: CRAFT.jatiLong, roughness: 0.9 }));
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.22, 8.6), standard(0x8a6238));
   deck.position.y = 1.18;
   deck.receiveShadow = true;
   boat.add(deck);
@@ -136,8 +115,7 @@ export function buildHeroKelotok() {
   boat.add(tiller);
   const crateColors = [0xc96f2e, 0x2e8b74, 0xd9a441];
   crateColors.forEach((color, i) => {
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05),
-      new THREE.MeshStandardMaterial({ color, map: CRAFT.jati, roughness: 0.92 }));
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 1.05), standard(color));
     crate.position.set(i % 2 ? 0.72 : -0.72, 1.82, -1.9 - Math.floor(i / 2) * 1.2);
     crate.rotation.y = i * 0.4;
     crate.castShadow = true;
@@ -152,7 +130,7 @@ export function buildHeroKelotok() {
   lanternPost.position.set(0, 2.3, -5.15);
   boat.add(lanternPost);
   const bowOrb = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 11),
-    new THREE.MeshBasicMaterial({ color: 0xffcf7a, map: CRAFT.kertasMinyak }));
+    new THREE.MeshBasicMaterial({ color: 0xffcf7a }));
   bowOrb.position.set(0, 3.75, -5.15);
   bowOrb.scale.y = 1.18;
   boat.add(bowOrb);
@@ -176,8 +154,7 @@ export function buildHeroKelotok() {
 export function buildTradeBoat(tint) {
   const boat = new THREE.Group();
   boat.name = 'npc-trade-boat';
-  const hull = new THREE.Mesh(hullGeometry(8.6, 2.1),
-    new THREE.MeshStandardMaterial({ color: 0x96693c, map: CRAFT.jatiLong, roughness: 0.88 }));
+  const hull = new THREE.Mesh(hullGeometry(8.6, 2.1), standard(0x54371f, 0.88));
   hull.position.y = 0.5;
   hull.castShadow = true;
   boat.add(hull);
@@ -214,8 +191,7 @@ export function buildSariBoat() {
   const boat = new THREE.Group();
   boat.name = 'juragan-sari-rival';
   boat.scale.setScalar(1.22);
-  const hull = new THREE.Mesh(hullGeometry(11.0, 2.6),
-    new THREE.MeshStandardMaterial({ color: 0xa83a68, map: CRAFT.jatiLong, roughness: 0.82 }));
+  const hull = new THREE.Mesh(hullGeometry(11.0, 2.6), standard(0x7a1440, 0.8));
   hull.position.y = 0.55; hull.castShadow = true; boat.add(hull);
   const stripe = new THREE.Mesh(hullGeometry(11.2, 2.66), standard(0xff2e88, 0.75));
   stripe.position.y = 1.0; stripe.scale.y = 0.36; boat.add(stripe);
@@ -234,7 +210,7 @@ export function buildSariBoat() {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.4, 6), standard(0x3c2817));
     post.position.set(x, y - 1.2, z); boat.add(post);
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 11),
-      new THREE.MeshBasicMaterial({ color: 0xff5fa8, map: CRAFT.kertasMinyak }));
+      new THREE.MeshBasicMaterial({ color: 0xff5fa8 }));
     orb.position.set(x, y, z); orb.scale.y = 1.18; boat.add(orb);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
       map: glowTexture(), transparent: true, depthWrite: false,
@@ -244,23 +220,9 @@ export function buildSariBoat() {
   // Name banner: a canvas nameplate that always faces the camera.
   const cnv = document.createElement('canvas'); cnv.width = 512; cnv.height = 96;
   const g = cnv.getContext('2d');
-  g.fillStyle = 'rgba(74,20,44,0.95)';
-  g.beginPath(); g.roundRect(6, 10, 500, 76, 30); g.fill();
-  for (let plank = 0; plank < 3; plank++) {
-    g.fillStyle = plank % 2 ? 'rgba(255,190,215,0.08)' : 'rgba(0,0,0,0.14)';
-    g.fillRect(14, 14 + plank * 24, 484, 24);
-  }
-  for (const stripY of [20, 76]) {
-    for (let x = 34; x < 512; x += 36) {
-      g.save(); g.translate(x, stripY); g.rotate(Math.PI / 4);
-      g.fillStyle = '#ffb3d4'; g.globalAlpha = 0.8;
-      g.fillRect(-5, -5, 10, 10); g.restore(); g.globalAlpha = 1;
-    }
-  }
-  g.strokeStyle = '#c9a24a'; g.lineWidth = 6;
-  g.beginPath(); g.roundRect(8, 12, 496, 72, 28); g.stroke();
-  g.strokeStyle = '#ffb3d4'; g.lineWidth = 2.5;
-  g.beginPath(); g.roundRect(16, 19, 480, 58, 22); g.stroke();
+  g.fillStyle = 'rgba(90,8,48,0.92)';
+  g.beginPath(); g.roundRect(6, 10, 500, 76, 34); g.fill();
+  g.strokeStyle = '#ffb3d4'; g.lineWidth = 5; g.stroke();
   g.font = 'bold 52px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffe3f0'; g.fillText('JURAGAN SARI', 256, 50);
   const plate = new THREE.Sprite(new THREE.SpriteMaterial({
