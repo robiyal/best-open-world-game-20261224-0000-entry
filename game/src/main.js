@@ -144,24 +144,19 @@ function chooseTide(i) {
 // The four contact-sheet viewpoints: fixed boat, camera and beacon state so
 // screenshots are honest renders of the same game at four real moments.
 const SHOT_PRESETS = {
-  // Cover = the inverse hook: not a giant world to explore but a craft
-  // miniature being swallowed by night. Whole diorama on its teak table,
-  // five districts as colour zones, gold lantern route breaking at the
-  // dark half, hero small inside the world he has to save before dark.
-  1: { name: 'MINIATURE_NIGHT_COVER', boat: [4, 58], heading: 0.06, speed: 5.5, sunLeft: 228, // SUN 3:48 — dusk sequence runs backwards across panels
-       lit: ['pasar'], camera: [18, 5.2, 80], look: [-5, 6.5, 16], time: 12.0,
-       sari: [3, 36], sariHeading: 0.3, sariLanterns: 152, tidePending: true, raceTime: 38 },
+  1: { name: 'TIDE_CHOICE_COVER', boat: [7, 44], heading: 0.10, speed: 5.5, sunLeft: 228,
+       lit: ['pasar'], camera: [20.0, 5.6, 60], look: [-4, 5.2, -16], time: 12.0,
+       sari: [-4, 6], sariHeading: 0, sariLanterns: 152, tidePending: true, raceTime: 38 },
   2: { name: 'SARI_STALLED', boat: [1, 2], heading: 0.06, speed: 6.5, sunLeft: 158,
        lit: ['pasar', 'garam'], camera: [-13.5, 3.9, 14], look: [6, 4.2, -24], time: 21.0,
        sari: [-2, -20], sariHeading: 0, sariLanterns: 152, sariStallLeft: 18,
        tideBanner: 'ARUS BALIK — JURAGAN SARI STALLED 18s', raceTime: 84 },
   3: { name: 'MANGROVE_BEACON', boat: [80, -60], heading: -Math.PI / 2 + 0.08, speed: 5.0,
-       sunLeft: 110, // SUN 1:50
-       lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
+       sunLeft: 150, lit: ['pasar', 'garam', 'bakau'], camera: [58, 4.2, -46],
        look: [120, 4.0, -66], time: 33.0, roll: 0.044,
        sari: [103, -63], sariHeading: -Math.PI / 2, sariLanterns: 171,
        tideBanner: 'ARUS DORONG — +45% SPEED FOR 25s', raceTime: 129 },
-  4: { name: 'HARBOR_LIT_WIN', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 0, // SUN 0:00 — harbor lit as night closes
+  4: { name: 'HARBOR_LIT_WIN', boat: [14, -58], heading: 0.2, speed: 4.0, sunLeft: 42,
        lit: [...ROUTE_ORDER], camera: [-58, 52, 104], look: [24, 2, -80], time: 47.0,
        sari: [26, -148], sariHeading: 0.4, sariLanterns: 203, raceTime: 187 },
 };
@@ -189,11 +184,6 @@ function applyShotPreset(n) {
   camera.lookAt(...preset.look);
   if (preset.roll) camera.rotateZ(preset.roll);
   state.cameraMode = 'shot';
-  // Cover viewpoint only: lift exposure so the vista subject, route and
-  // landmarks hold contrast at thumbnail size; other shots keep 1.30.
-  renderer.toneMappingExposure = n === 1 ? 2.05 : n === 3 ? 1.44 : 1.30; // mangrove horizon lifted
-  sky.material.uniforms.uFlat.value = n === 1 ? 1 : 0;
-  world.setDiorama(n === 1);
   document.title = `SENJA KELOTOK — ${preset.name}`;
 }
 
@@ -353,7 +343,6 @@ function updateCamera(dt) {
   if (state.cameraMode === 'close') { dist = 15; pitch = 0.16; }
   if (state.cameraMode === 'tilt') { dist = 24; pitch = 0.22; roll = 0.044; }
   if (state.cameraMode === 'aerial') { dist = 150; pitch = 0.95; }
-  world.setDiorama(state.cameraMode === 'aerial');
   const target = new THREE.Vector3(
     focus.x + Math.sin(baseYaw) * Math.cos(pitch) * dist,
     focus.y + Math.sin(pitch) * dist + 3,
@@ -393,12 +382,6 @@ function frame(now) {
   sky.material.uniforms.uNight.value = night;
   sun.intensity = 2.6 - night * 1.9;
   scene.fog.density = 0.0031 + night * 0.0022;
-  // Diorama viewpoint: the whole miniature must read at once, so fog
-  // thins and the craft light lifts — the night veil carries the dark.
-  if (SHOT === 1 || state.cameraMode === 'aerial') {
-    scene.fog.density = 0.00035;
-    sun.intensity = 2.9;
-  }
   scene.fog.color.setHex(0x2d243b).lerp(new THREE.Color(0x0d1226), night);
   if (!SHOT) {
     if (state.lit.size < 5) state.raceTime += rawDt;
@@ -408,13 +391,6 @@ function frame(now) {
     updateCamera(rawDt);
   }
   updateSari(SHOT ? 0 : rawDt, time);
-  // In the diorama viewpoint the boats read as craft figurines on the
-  // miniature, so they stand larger against the tiny districts.
-  const dioramaView = SHOT === 1 || state.cameraMode === 'aerial';
-  // Hero is the giant guardian of the miniature: biggest anchor after the
-  // light/dark split. Sari reads as a presence, not only her name banner.
-  hero.group.scale.setScalar(dioramaView ? 1.8 : 1);
-  sariBoat.scale.setScalar(dioramaView ? 1.55 : 1);
   hero.group.position.set(state.boat.x,
     Math.sin(time * 1.25) * 0.13 + Math.sin(time * 0.7 + 2) * 0.07, state.boat.z);
   hero.group.rotation.set(
@@ -424,16 +400,6 @@ function frame(now) {
   hero.driver.arms.forEach((arm, i) => {
     arm.rotation.x = -0.55 + Math.sin(time * 1.6 + i * 2.4) * 0.07;
   });
-  // Cover gesture: driver turns three-quarter to camera and raises the
-  // hand lantern toward the night wall — one person against the dark.
-  hero.driver.handLantern.visible = dioramaView;
-  if (dioramaView) {
-    hero.driver.arms[1].rotation.x = -2.75;
-    hero.driver.arms[1].rotation.z = -0.25;
-    hero.driver.group.rotation.y = Math.PI + 0.85;
-  } else {
-    hero.driver.group.rotation.y = Math.PI;
-  }
   hero.bowGlow.material.opacity = 0.72 + Math.sin(time * 5.2) * 0.08;
   wake.update(SHOT ? 0.016 : rawDt, state.boat, state.heading, state.speed, time);
   updateNpcs(SHOT ? 0 : rawDt, time);
@@ -464,7 +430,6 @@ function frame(now) {
     sunLeft: state.sunLeft,
     time,
     shot: SHOT,
-    cameraMode: state.cameraMode,
     tidePending: state.tidePending,
     tideBanner: state.tideBanner,
     sariLanterns: state.sariLanterns,
