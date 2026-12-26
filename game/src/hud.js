@@ -19,13 +19,7 @@ export function createHud(onTide) {
   const toastEl = document.getElementById('toast');
   const cardsEl = document.getElementById('tide-cards');
   const bannerEl = document.getElementById('tide-banner');
-  const hookEl = document.getElementById('hook-plaque');
-  const hookBig = document.getElementById('hook-big');
-  const hookSub = document.getElementById('hook-sub');
   const footerEl = document.getElementById('depth-footer');
-  const veilEl = document.getElementById('night-veil');
-  const mapEl = document.getElementById('map-board');
-  const statusEl = document.getElementById('hud-status');
   cardsEl.querySelectorAll('.tide-card').forEach((card) => {
     card.addEventListener('click', () => onTide && onTide(Number(card.dataset.tide)));
   });
@@ -164,31 +158,8 @@ export function createHud(onTide) {
       posterBig.textContent = `${state.lanternsLit}/${state.lanternsTotal}`;
       posterLabel.innerHTML = litCount === 5
         ? `HARBOR LIT · SARI ${state.sariLanterns} · MARGIN ${margin >= 0 ? '+' : ''}${margin} · ${state.raceClock}`
-        : margin < 0 ? `LANTERNS LIT · SARI ${state.sariLanterns} · BEHIND ${margin}`
-        : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · AHEAD +${margin}`;
+        : `KITA vs SARI ${state.sariLanterns}/${state.lanternsTotal} · ${margin >= 0 ? 'AHEAD +' + margin : 'BEHIND ' + margin}`;
       posterLabel.style.color = margin >= 0 ? '#ffe9c4' : '#ff8fbf';
-      // The consequence plaque: while Juragan Sari leads, the deficit is
-      // the biggest type on screen — the race state, not decoration.
-      const behind = margin < 0 && litCount < 5;
-      hookEl.style.display = behind ? 'block' : 'none';
-      if (behind) {
-        hookBig.textContent = `BEHIND ${margin}`;
-        hookSub.textContent = `JURAGAN SARI ${state.sariLanterns} · KITA ${state.lanternsLit}`;
-      }
-      // Night veil: in the diorama/aerial view the dark half is the
-      // unlit districts themselves closing over the miniature; at boat
-      // level it follows the dying sun countdown. Five lit beacons
-      // push it back off the world either way.
-      const diorama = state.shot === 1 || state.cameraMode === 'aerial';
-      document.body.classList.toggle('cover', diorama);
-      const veil = litCount === 5 ? 0
-        : diorama ? ((5 - litCount) / 5) * 0.92
-        : Math.max(0, Math.min(1, (150 - sun) / 130));
-      veilEl.style.opacity = veil.toFixed(3);
-      // The carved river map rises only for the diorama/aerial view,
-      // where map + gold route + landmarks must read in one frame;
-      // at boat level the canals themselves are the map.
-      mapEl.style.display = diorama ? 'block' : 'none';
       speedEl.textContent = litCount === 5 && state.shot === 4
         ? '5/5 LIT' : `${Math.abs(Math.round(state.speed * 1.9))} KTS`;
       taskEl.textContent = litCount === 5
@@ -197,18 +168,12 @@ export function createHud(onTide) {
           ? 'BEACON LIT — TURN THE TIDE: pick 1 of 3 currents (7 · 8 · 9)'
           : `next ${state.nextName} ${state.nextDist} m · light it and you turn the tide on Sari`;
       cardsEl.style.display = state.tidePending ? 'flex' : 'none';
-      // Focus HUD at the tide decision: the task pill and depth footer
-      // repeat what the cards and poster already say, so they step
-      // aside until the current is chosen. Speed hides with them.
-      taskEl.style.display = state.tidePending && !diorama ? 'none' : 'block';
-      footerEl.style.display = state.tidePending && !diorama ? 'none' : 'block';
-      document.getElementById('speed-wrap').style.display = state.tidePending ? 'none' : 'inline';
       bannerEl.style.display = !state.tidePending && state.tideBanner ? 'block' : 'none';
       bannerEl.textContent = state.tideBanner || '';
       footerEl.textContent =
         `5 DISTRICTS · ${state.houses} HOUSES · ${state.lanternsTotal} LANTERNS · ` +
         `${state.npcBoats} TRADE BOATS · 3 TIDES`;
-      if (diorama) drawMap(state);
+      drawMap(state);
     },
     toast(text) {
       toastEl.textContent = text;
