@@ -1,7 +1,5 @@
 // water.js — dusk sky dome and the canal surface: a light Fresnel shader
 // with a sunset glitter band and warm pools under the nearest lit lanterns.
-// The sky carries Megamendung scallop cloud bands and the water a batik
-// ring motif, so the craft language lives in the light itself.
 // No reflection render target; the whole effect is one fragment program.
 
 import * as THREE from 'three';
@@ -22,52 +20,29 @@ varying vec3 vDir;
 uniform vec3 uSunDir;
 uniform float uTime;
 uniform float uNight;
-uniform float uFlat;
 float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
 void main() {
   float h = clamp(vDir.y, -0.08, 1.0);
   float sunAmount = max(dot(normalize(vec3(vDir.x, 0.0, vDir.z)),
                             normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-  vec3 zenith  = mix(vec3(0.36, 0.23, 0.44), vec3(0.03, 0.045, 0.12), uNight);
-  vec3 mid     = mix(vec3(0.36, 0.23, 0.44), vec3(0.03, 0.045, 0.12), uNight);
-  vec3 horizonWarm = mix(vec3(1.12, 0.62, 0.30), vec3(0.58, 0.24, 0.18), uNight);
-  vec3 horizonCool = mix(vec3(0.43, 0.30, 0.52), vec3(0.10, 0.11, 0.24), uNight);
-  // uFlat (cover viewpoint): the cool sky settles to one indigo field so
-  // the consequence plaque reads against calm negative space.
-  horizonCool = mix(horizonCool, zenith, uFlat);
+  vec3 zenith  = mix(vec3(0.21, 0.14, 0.31), vec3(0.012, 0.02, 0.07), uNight);
+  vec3 mid     = mix(vec3(0.35, 0.21, 0.41), vec3(0.07, 0.06, 0.17), uNight);
+  vec3 horizonWarm = mix(vec3(1.02, 0.55, 0.27), vec3(0.45, 0.16, 0.14), uNight);
+  vec3 horizonCool = mix(vec3(0.37, 0.25, 0.45), vec3(0.05, 0.06, 0.16), uNight);
   vec3 horizon = mix(horizonCool, horizonWarm, pow(sunAmount, 2.2));
   vec3 col = mix(horizon, mid, smoothstep(0.0, 0.24, h));
   col = mix(col, zenith, smoothstep(0.18, 0.72, h));
-  // Megamendung: stacked scallop cloud bands, indigo grading to violet,
-  // each band a row of overlapping arcs like the Cirebon batik sky.
-  float azimuth = atan(vDir.z, vDir.x);
-  for (int band = 0; band < 3; band++) {
-    float fb = float(band);
-    float bandBase = 0.10 + fb * 0.115;
-    float wave = sin(azimuth * (7.0 + fb * 1.5) + fb * 1.7);
-    float scallop = wave * wave * 0.05;
-    float inside = smoothstep(bandBase + scallop, bandBase + scallop + 0.018, h)
-                 * (1.0 - smoothstep(bandBase + 0.085, bandBase + 0.115, h));
-    float rim = smoothstep(0.012, 0.0, abs(h - (bandBase + scallop + 0.016)));
-    vec3 bandCol = mix(vec3(0.27, 0.18, 0.42), vec3(0.36, 0.23, 0.47), fb / 2.0);
-    bandCol = mix(bandCol, vec3(0.85, 0.42, 0.24), pow(sunAmount, 3.0) * (0.55 - fb * 0.1));
-    col = mix(col, bandCol, inside * 0.10 * (1.0 - uNight * 0.75) * (1.0 - uFlat * 0.7));
-    col += vec3(0.95, 0.62, 0.34) * rim * 0.06 * pow(sunAmount, 2.0) * (1.0 - uNight * 0.7);
-  }
   // The night front: darkness eats the sky from the east, opposite the sun.
   float east = clamp(dot(normalize(vec3(vDir.x, 0.0, vDir.z)), vec3(0.86, 0.0, 0.48)) * 0.5 + 0.5, 0.0, 1.0);
-  col = mix(col, vec3(0.04, 0.05, 0.13), uNight * smoothstep(0.35, 1.0, east) * 0.55 * (1.0 - uFlat * 0.8));
-  col += vec3(1.0, 0.45, 0.16) * pow(sunAmount, 5.0) * exp(-max(h, 0.0) * 6.5) * 0.85 * (1.0 - uNight * 0.7) * (1.0 - uFlat * 0.22);
+  col = mix(col, vec3(0.015, 0.025, 0.08), uNight * smoothstep(0.35, 1.0, east) * 0.75);
+  col += vec3(1.0, 0.45, 0.16) * pow(sunAmount, 5.0) * exp(-max(h, 0.0) * 6.5) * 0.85 * (1.0 - uNight * 0.7);
   float disc = smoothstep(0.9993, 0.9997, dot(vDir, uSunDir));
   col += vec3(1.0, 0.62, 0.30) * disc * 1.6 * (1.0 - uNight);
   float glow = pow(max(dot(vDir, uSunDir), 0.0), 90.0);
   col += vec3(1.0, 0.5, 0.22) * glow * 0.55;
   vec3 cell = floor(vDir * 220.0);
   float star = step(0.994 - uNight * 0.004, hash(cell)) * smoothstep(0.12, 0.55, h);
-  col += vec3(0.85, 0.9, 1.0) * star * (1.0 - uFlat * 0.85) * (0.3 + uNight * 0.9 + 0.3 * sin(uTime * 2.0 + hash(cell + 7.0) * 40.0));
-  // Cover viewpoint: upper sky settles to one calm indigo field —
-  // negative space the eye rests on, subjects below carry the frame.
-  col = mix(col, vec3(0.115, 0.085, 0.235), uFlat * smoothstep(0.06, 0.30, h) * 0.92);
+  col += vec3(0.85, 0.9, 1.0) * star * (0.3 + uNight * 0.9 + 0.3 * sin(uTime * 2.0 + hash(cell + 7.0) * 40.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -79,7 +54,6 @@ export function buildSkyDome() {
       uSunDir: { value: SUN_DIRECTION },
       uTime: { value: 0 },
       uNight: { value: 0 },
-      uFlat: { value: 0 },
     },
     side: THREE.BackSide,
     depthWrite: false,
@@ -138,17 +112,6 @@ void main() {
   col += vec3(0.95, 0.42, 0.16) * sunBand * 0.16;
   float glint = smoothstep(0.72, 1.0, sin(p.x * 5.3 + uTime * 2.2) * sin(p.y * 4.6 - uTime * 1.7));
   col += vec3(1.0, 0.62, 0.30) * glint * sunBand * 0.4;
-  // Batik ring motif on the canal skin: concentric canting rings around a
-  // staggered lattice, indigo in shadow and gold where the sunset hits.
-  vec2 lattice = vec2(9.0, 7.5);
-  vec2 cellId = floor(p / lattice);
-  vec2 cellUv = fract(p / lattice) - 0.5;
-  if (mod(cellId.y, 2.0) > 0.5) cellUv.x = fract(p.x / lattice.x + 0.5) - 0.5;
-  float ringDist = length(cellUv * vec2(1.25, 1.0)) * lattice.x;
-  float rings = smoothstep(0.16, 0.05, abs(sin(ringDist * 1.55 - uTime * 0.55)));
-  float ringFade = exp(-distance(uCameraPos, vWorld) * 0.006);
-  col += mix(vec3(0.10, 0.16, 0.38), vec3(0.95, 0.58, 0.22), sunBand * 1.6)
-       * rings * 0.028 * ringFade;
   col += vec3(0.10, 0.16, 0.24) * smoothstep(0.10, 0.16, vCrest);
   for (int i = 0; i < 10; i++) {
     if (i >= uLanternCount) break;
